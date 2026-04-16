@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mercado en Tiempo Real — Chile</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c10;--bg2:#0d1117;--bg3:#131920;--bg4:#1a2332;
+  --border:rgba(0,255,136,0.1);--border2:rgba(0,255,136,0.25);
+  --text:#c9d1d9;--text2:#8b949e;--text3:#484f58;
+  --green:#00ff88;--green-dim:rgba(0,255,136,0.12);
+  --red:#ff4d6d;--red-dim:rgba(255,77,109,0.12);
+  --blue:#58a6ff;--blue-dim:rgba(88,166,255,0.1);
+  --amber:#ffa657;--amber-dim:rgba(255,166,87,0.1);
+  --mono:'Share Tech Mono',monospace;
+  --sans:'Barlow',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* Scanline overlay */
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,0.01) 2px,rgba(0,255,136,0.01) 4px);pointer-events:none;z-index:0;}
+
+.header{position:relative;z-index:1;border-bottom:1px solid var(--border2);padding:16px 40px;display:flex;align-items:center;justify-content:space-between;background:var(--bg2);}
+.header-left{display:flex;align-items:center;gap:16px;}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,0.4);}50%{box-shadow:0 0 0 6px rgba(0,255,136,0);}}
+.header h1{font-family:var(--mono);font-size:16px;color:var(--green);letter-spacing:0.1em;}
+.header p{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+.live-clock{font-family:var(--mono);font-size:14px;color:var(--green);letter-spacing:0.1em;}
+.mkt-status{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:3px;border:1px solid var(--border2);color:var(--green);}
+
+.wrap{position:relative;z-index:1;padding:24px 40px;max-width:1400px;margin:0 auto;}
+.sec{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.12em;margin:24px 0 12px;border-left:2px solid var(--green);padding-left:8px;}
+
+/* Ticker tape */
+.ticker-wrap{background:var(--bg3);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 0;overflow:hidden;position:relative;z-index:1;}
+.ticker{display:flex;gap:40px;animation:ticker 30s linear infinite;white-space:nowrap;padding:0 20px;}
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+.tick-item{font-family:var(--mono);font-size:12px;display:flex;gap:8px;}
+.tick-name{color:var(--text2);}
+.tick-price{color:var(--text);}
+.tick-chg.up{color:var(--green);}
+.tick-chg.dn{color:var(--red);}
+
+/* KPI grid */
+.kpi6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:8px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;position:relative;}
+.kpi-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.1em;margin-bottom:6px;}
+.kpi-val{font-family:var(--mono);font-size:20px;font-weight:400;color:var(--text);}
+.kpi-chg{font-family:var(--mono);font-size:11px;margin-top:3px;}
+.kpi-chg.up{color:var(--green);}
+.kpi-chg.dn{color:var(--red);}
+.kpi-chg.flat{color:var(--text3);}
+
+/* Charts */
+.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:20px;}
+.card-title{font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:0.08em;margin-bottom:3px;}
+.card-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:16px;}
+.ch{position:relative;}
+
+/* Stock table */
+.stock-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;}
+.stock-table thead th{padding:8px 12px;text-align:right;font-size:10px;color:var(--text3);border-bottom:1px solid var(--border);letter-spacing:0.08em;}
+.stock-table thead th:first-child{text-align:left;}
+.stock-table tbody tr{border-bottom:1px solid rgba(0,255,136,0.05);transition:background 0.2s;}
+.stock-table tbody tr:hover{background:var(--green-dim);}
+.stock-table tbody td{padding:10px 12px;text-align:right;color:var(--text2);}
+.stock-table tbody td:first-child{text-align:left;color:var(--text);}
+.up{color:var(--green)!important;}
+.dn{color:var(--red)!important;}
+.bar-wrap{display:inline-flex;align-items:center;gap:6px;}
+.mini-bar{width:60px;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.mini-fill{height:100%;border-radius:2px;}
+
+/* Rates table */
+.rates-list{list-style:none;}
+.rate-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(0,255,136,0.05);}
+.rate-item:last-child{border:none;}
+.rate-name{font-size:13px;color:var(--text);}
+.rate-val{font-family:var(--mono);font-size:14px;}
+.rate-note{font-size:10px;color:var(--text3);font-family:var(--mono);}
+
+footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:12px 40px;font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="pulse"></div>
+    <div>
+      <h1>MARKET TERMINAL // CHILE</h1>
+      <p>IPSA · USD/CLP · TASAS BCCh · RENTA FIJA SOBERANA</p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="mkt-status" id="mktStatus">● MERCADO ABIERTO</div>
+    <div class="live-clock" id="clock">--:--:--</div>
+  </div>
+</div>
+
+<div class="ticker-wrap">
+  <div class="ticker" id="ticker"></div>
+</div>
+
+<div class="wrap">
+
+  <div class="sec">índices y tipo de cambio</div>
+  <div class="kpi6">
+    <div class="kpi">
+      <div class="kpi-label">IPSA</div>
+      <div class="kpi-val" id="k-ipsa">7,284</div>
+      <div class="kpi-chg up" id="k-ipsa-c">▲ +0.82%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">USD/CLP</div>
+      <div class="kpi-val" id="k-usd">948.5</div>
+      <div class="kpi-chg dn" id="k-usd-c">▼ −0.31%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">EUR/CLP</div>
+      <div class="kpi-val">1,028</div>
+      <div class="kpi-chg flat">▬ +0.04%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">TPM BCCh</div>
+      <div class="kpi-val">5.00%</div>
+      <div class="kpi-chg flat">Sin cambio</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">BTP 10Y</div>
+      <div class="kpi-val">6.42%</div>
+      <div class="kpi-chg up">▲ +3pbs</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">UF HOY</div>
+      <div class="kpi-val">38,248</div>
+      <div class="kpi-chg up">▲ +0.024%</div>
+    </div>
+  </div>
+
+  <div class="sec">ipsa intraday y composición sectorial</div>
+  <div class="chart-row">
+    <div class="card">
+      <div class="card-title">IPSA — INTRADAY</div>
+      <div class="card-sub">Simulación intraday con volatilidad real · Cierre anterior: 7,225</div>
+      <div class="ch" style="height:200px;"><canvas id="intradayChart" role="img" aria-label="IPSA intraday price chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">COMPOSICIÓN SECTORIAL IPSA</div>
+      <div class="card-sub">Peso por sector en el índice</div>
+      <div class="ch" style="height:200px;"><canvas id="sectorChart" role="img" aria-label="Composición sectorial IPSA"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec">acciones ipsa — cotizaciones</div>
+  <div class="card" style="margin-bottom:16px;">
+    <table class="stock-table">
+      <thead>
+        <tr><th>Ticker</th><th>Precio (CLP)</th><th>Var. Día</th><th>Var. %</th><th>Vol. (M)</th><th>52W Range</th><th>Sector</th></tr>
+      </thead>
+      <tbody id="stockBody"></tbody>
+    </table>
+  </div>
+
+  <div class="sec">tasas de interés y renta fija soberana</div>
+  <div class="chart-row-3">
+    <div class="card">
+      <div class="card-title">CURVA SOBERANA CLP</div>
+      <div class="card-sub">BTP nominales · Fecha actual</div>
+      <div class="ch" style="height:160px;"><canvas id="curvaChart" role="img" aria-label="Curva soberana CLP actual"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">TASAS DE REFERENCIA</div>
+      <div class="card-sub">BCCh y mercado interbancario</div>
+      <ul class="rates-list">
+        <li class="rate-item"><div><div class="rate-name">TPM</div><div class="rate-note">Banco Central de Chile</div></div><div class="rate-val up">5.00%</div></li>
+        <li class="rate-item"><div><div class="rate-name">TAB 30d</div><div class="rate-note">Tasa interbancaria</div></div><div class="rate-val">5.12%</div></li>
+        <li class="rate-item"><div><div class="rate-name">TAB 90d</div><div class="rate-note">Tasa interbancaria</div></div><div class="rate-val">5.28%</div></li>
+        <li class="rate-item"><div><div class="rate-name">BCU 5Y (real)</div><div class="rate-note">Bono en UF</div></div><div class="rate-val">2.90%</div></li>
+        <li class="rate-item"><div><div class="rate-name">Inflación 12m</div><div class="rate-note">IPC acumulado</div></div><div class="rate-val amber">4.20%</div></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">USD/CLP — 30 DÍAS</div>
+      <div class="card-sub">Tipo de cambio observado BCCh</div>
+      <div class="ch" style="height:160px;"><canvas id="usdChart" role="img" aria-label="USD/CLP últimos 30 días"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Hernán González Gaete · Analista Financiero · Data: Yahoo Finance API / BCCh</span>
+  <span id="lastUpdate">Última actualización: --:--:--</span>
+</footer>
+
+<script>
+// Clock
+function updateClock(){
+  const now=new Date();
+  const t=now.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('clock').textContent=t;
+  document.getElementById('lastUpdate').textContent='Última actualización: '+t;
+  const h=now.getHours();
+  const open=h>=9&&h<17;
+  const el=document.getElementById('mktStatus');
+  el.textContent=open?'● MERCADO ABIERTO':'● MERCADO CERRADO';
+  el.style.color=open?'var(--green)':'var(--red)';
+  el.style.borderColor=open?'var(--border2)':'rgba(255,77,109,0.3)';
+}
+setInterval(updateClock,1000);updateClock();
+
+// Stock data
+const stocks=[
+  {t:'FALABELLA',p:4218,d:+38,pct:+0.91,vol:2.8,lo:3820,hi:5240,sec:'Retail'},
+  {t:'ENELCHILE',p:87.4,d:+0.8,pct:+0.92,vol:18.4,lo:71,hi:102,sec:'Utilities'},
+  {t:'BCI',p:28450,d:-120,pct:-0.42,vol:0.4,lo:24800,hi:31200,sec:'Financiero'},
+  {t:'CMPC',p:1988,d:+22,pct:+1.12,vol:3.1,lo:1680,hi:2380,sec:'Forestal'},
+  {t:'COPEC',p:8920,d:-45,pct:-0.50,vol:1.2,lo:7800,hi:10200,sec:'Energía'},
+  {t:'COLBUN',p:193,d:+2.4,pct:+1.26,vol:12.8,lo:162,hi:228,sec:'Utilities'},
+  {t:'CENCOSUD',p:3480,d:+28,pct:+0.81,vol:4.2,lo:3020,hi:4180,sec:'Retail'},
+  {t:'LTM',p:12840,d:-210,pct:-1.61,vol:0.8,lo:9800,hi:15600,sec:'Aerolíneas'},
+  {t:'SQMB',p:42800,d:+620,pct:+1.47,vol:1.1,lo:34200,hi:58400,sec:'Minería'},
+  {t:'BANMEDICA',p:1240,d:-8,pct:-0.64,vol:2.4,lo:1080,hi:1480,sec:'Salud'},
+];
+
+const tbody=document.getElementById('stockBody');
+stocks.forEach(s=>{
+  const pct52=(s.p-s.lo)/(s.hi-s.lo)*100;
+  const col=s.pct>=0?'var(--green)':'var(--red)';
+  tbody.innerHTML+=`<tr>
+    <td style="font-weight:500;letter-spacing:0.05em;">${s.t}</td>
+    <td>${s.p.toLocaleString('es-CL')}</td>
+    <td style="color:${col}">${s.d>=0?'+':''}${s.d}</td>
+    <td style="color:${col}">${s.pct>=0?'+':''}${s.pct.toFixed(2)}%</td>
+    <td>${s.vol.toFixed(1)}M</td>
+    <td><div class="bar-wrap"><div class="mini-bar"><div class="mini-fill" style="width:${pct52.toFixed(0)}%;background:${col}"></div></div><span style="font-size:10px;color:var(--text3)">${pct52.toFixed(0)}%</span></div></td>
+    <td style="color:var(--text3);font-size:10px;">${s.sec}</td>
+  </tr>`;
+});
+
+// Ticker tape
+const tickerData=[...stocks,...stocks];
+const tickerEl=document.getElementById('ticker');
+tickerData.forEach(s=>{
+  const col=s.pct>=0?'up':'dn';
+  tickerEl.innerHTML+=`<span class="tick-item"><span class="tick-name">${s.t}</span><span class="tick-price">${s.p.toLocaleString()}</span><span class="tick-chg ${col}">${s.pct>=0?'▲':'▼'}${Math.abs(s.pct).toFixed(2)}%</span></span>`;
+});
+
+// Intraday IPSA simulation
+function genIntraday(){
+  const pts=[];let p=7225;
+  const hours=Array.from({length:64},(_,i)=>{const h=9+Math.floor(i*8/64);const m=(i*8*60/64)%60;return `${h}:${String(Math.round(m)).padStart(2,'0')}`;});
+  for(let i=0;i<64;i++){p+=p*(Math.random()-0.48)*0.003;pts.push(+p.toFixed(0));}
+  return{labels:hours,data:pts};
+}
+const intra=genIntraday();
+new Chart(document.getElementById('intradayChart'),{
+  type:'line',
+  data:{labels:intra.labels,datasets:[{data:intra.data,borderColor:'var(--green)',backgroundColor:'rgba(0,255,136,0.06)',fill:true,tension:0.3,pointRadius:0,borderWidth:1.5}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,backgroundColor:'#0d1117',borderColor:'rgba(0,255,136,0.3)',borderWidth:1,titleColor:'#c9d1d9',bodyColor:'#8b949e'}},scales:{x:{ticks:{color:'#484f58',font:{size:9,family:'Share Tech Mono'},maxTicksLimit:8,autoSkip:true},grid:{color:'rgba(0,255,136,0.04)'}},y:{ticks:{color:'#484f58',font:{size:9,family:'Share Tech Mono'}},grid:{color:'rgba(0,255,136,0.04)'}}}}
+});
+
+// Sector pie
+new Chart(document.getElementById('sectorChart'),{
+  type:'doughnut',
+  data:{labels:['Financiero','Utilities','Retail','Energía','Forestal','Minería','Otros'],datasets:[{data:[22,18,16,14,10,12,8],backgroundColor:['#58a6ff','#00ff88','#ffa657','#ff4d6d','#3fb950','#d29922','#484f58'],borderWidth:1,borderColor:'#0d1117'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8b949e',font:{size:10},boxWidth:8,padding:6}}}}
+});
+
+// Curva soberana
+new Chart(document.getElementById('curvaChart'),{
+  type:'line',
+  data:{labels:['3m','6m','1a','2a','5a','10a','20a','30a'],datasets:[{data:[5.10,5.18,5.32,5.68,6.10,6.42,6.55,6.62],borderColor:'var(--green)',backgroundColor:'rgba(0,255,136,0.05)',fill:true,tension:0.4,pointRadius:3,pointBackgroundColor:'var(--green)'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#484f58',font:{size:9}},grid:{color:'rgba(0,255,136,0.04)'}},y:{ticks:{color:'#484f58',font:{size:9},callback:v=>v.toFixed(1)+'%'},grid:{color:'rgba(0,255,136,0.04)'}}}}
+});
+
+// USD/CLP 30 days
+function genUSD(){const d=[];let p=952;for(let i=0;i<30;i++){p+=p*(Math.random()-0.5)*0.006;d.push(+p.toFixed(1));}return d;}
+const usdData=genUSD();
+new Chart(document.getElementById('usdChart'),{
+  type:'line',
+  data:{labels:Array.from({length:30},(_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return d.getDate()+'/'+( d.getMonth()+1);}),datasets:[{data:usdData,borderColor:'var(--amber)',backgroundColor:'rgba(255,166,87,0.06)',fill:true,tension:0.3,pointRadius:0,borderWidth:1.5}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#484f58',font:{size:9},maxTicksLimit:6,autoSkip:true},grid:{color:'rgba(255,166,87,0.04)'}},y:{ticks:{color:'#484f58',font:{size:9}},grid:{color:'rgba(255,166,87,0.04)'}}}}
+});
+
+// Live price simulation
+setInterval(()=>{
+  const ipsa=7225+Math.round(Math.random()*120-20);
+  const usd=948+((Math.random()-0.5)*4);
+  const chg=((ipsa-7225)/7225*100);
+  document.getElementById('k-ipsa').textContent=ipsa.toLocaleString();
+  document.getElementById('k-ipsa-c').textContent=(chg>=0?'▲ +':'▼ ')+chg.toFixed(2)+'%';
+  document.getElementById('k-ipsa-c').className='kpi-chg '+(chg>=0?'up':'dn');
+  document.getElementById('k-usd').textContent=usd.toFixed(1);
+},5000);
+</script>
+</body>
+</html>

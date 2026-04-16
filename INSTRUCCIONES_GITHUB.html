@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Guía GitHub — Hernán González</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f6f8fa;color:#1f2328;line-height:1.6;padding:40px 24px;}
+.wrap{max-width:800px;margin:0 auto;}
+h1{font-size:24px;font-weight:700;margin-bottom:6px;}
+.sub{color:#656d76;font-size:14px;margin-bottom:32px;}
+.step{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:24px 28px;margin-bottom:20px;}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#0969da;color:#fff;border-radius:50%;font-size:12px;font-weight:700;margin-right:10px;}
+.step h2{display:inline;font-size:16px;font-weight:600;}
+.step p{color:#656d76;font-size:14px;margin:10px 0 14px;}
+code{background:#f6f8fa;border:1px solid #d0d7de;border-radius:4px;padding:2px 6px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#0550ae;}
+pre{background:#1f2328;color:#e6edf3;border-radius:8px;padding:16px 20px;overflow-x:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.7;margin:10px 0;}
+pre .comment{color:#8b949e;}
+pre .cmd{color:#79c0ff;}
+pre .str{color:#a5d6ff;}
+.note{background:#ddf4ff;border:1px solid #54aeff;border-radius:6px;padding:12px 16px;font-size:13px;color:#0550ae;margin:12px 0;}
+.note strong{font-weight:600;}
+.success{background:#dafbe1;border:1px solid #2da44e;border-radius:6px;padding:12px 16px;font-size:13px;color:#1a7f37;margin-top:20px;}
+.url-box{background:#fff;border:2px solid #0969da;border-radius:8px;padding:14px 18px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#0969da;margin:10px 0;word-break:break-all;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🚀 Cómo subir tu portafolio a GitHub</h1>
+  <p class="sub">Guía paso a paso · Menos de 15 minutos · Sin experiencia previa necesaria</p>
+
+  <div class="step">
+    <span class="step-num">1</span><h2>Crear cuenta en GitHub (si no tienes)</h2>
+    <p>Ve a <strong>github.com</strong> → Sign up → Usa tu email profesional. El username será visible en tu perfil, elige algo como <code>hernan-gonzalez-fin</code>.</p>
+    <div class="note"><strong>Importante:</strong> el username aparece en la URL de tu portafolio. Elige uno profesional.</div>
+  </div>
+
+  <div class="step">
+    <span class="step-num">2</span><h2>Crear el repositorio en GitHub</h2>
+    <p>Una vez con sesión iniciada:</p>
+    <ul style="color:#656d76;font-size:14px;padding-left:20px;line-height:2;">
+      <li>Click en el botón verde <strong>"New"</strong> o el ícono <strong>"+"</strong> arriba a la derecha</li>
+      <li>Repository name: <code>portfolio-analista-financiero</code></li>
+      <li>Descripción: <code>Proyectos de análisis financiero: renta fija, VaR, DCF, comisiones y reportería</code></li>
+      <li>Selecciona <strong>Public</strong> (para que los reclutadores lo vean)</li>
+      <li>NO marques "Add a README file" (ya tienes uno)</li>
+      <li>Click <strong>"Create repository"</strong></li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <span class="step-num">3</span><h2>Instalar Git en tu computador</h2>
+    <p>Descarga Git desde <strong>git-scm.com/downloads</strong> e instálalo. Luego abre una terminal (<strong>PowerShell</strong> en Windows, <strong>Terminal</strong> en Mac).</p>
+    <p>Configura tu identidad (solo la primera vez):</p>
+    <pre><span class="cmd">git config</span> --global user.name <span class="str">"Hernán González"</span>
+<span class="cmd">git config</span> --global user.email <span class="str">"hernangonzalezcorreo@gmail.com"</span></pre>
+  </div>
+
+  <div class="step">
+    <span class="step-num">4</span><h2>Descomprimir y preparar los archivos</h2>
+    <p>Descarga el ZIP que te entregué y descomprímelo. Verás una carpeta llamada <code>portfolio_hernan_gonzalez</code>. Colócala donde quieras en tu computador (por ejemplo en el Escritorio).</p>
+  </div>
+
+  <div class="step">
+    <span class="step-num">5</span><h2>Subir los archivos con Git</h2>
+    <p>En tu terminal, navega hasta la carpeta del portafolio y ejecuta estos comandos <strong>uno por uno</strong>:</p>
+    <pre><span class="comment"># 1. Entrar a la carpeta del portafolio</span>
+<span class="cmd">cd</span> <span class="str">ruta/a/portfolio_hernan_gonzalez</span>
+
+<span class="comment"># 2. Inicializar Git</span>
+<span class="cmd">git init</span>
+
+<span class="comment"># 3. Agregar todos los archivos</span>
+<span class="cmd">git add</span> .
+
+<span class="comment"># 4. Crear el primer commit</span>
+<span class="cmd">git commit</span> -m <span class="str">"Initial commit: financial analyst portfolio"</span>
+
+<span class="comment"># 5. Conectar con tu repositorio de GitHub</span>
+<span class="comment"># (reemplaza TU_USERNAME con tu nombre de usuario real)</span>
+<span class="cmd">git remote add</span> origin https://github.com/TU_USERNAME/portfolio-analista-financiero.git
+
+<span class="comment"># 6. Subir los archivos</span>
+<span class="cmd">git push</span> -u origin main</pre>
+    <div class="note"><strong>Si te pide contraseña:</strong> GitHub ya no acepta contraseñas normales. Cuando aparezca el campo de contraseña, pega un <strong>Personal Access Token</strong>. Para crearlo: GitHub → Settings → Developer Settings → Personal Access Tokens → Tokens (classic) → Generate new token → activa "repo" → copia el token.</div>
+  </div>
+
+  <div class="step">
+    <span class="step-num">6</span><h2>Activar GitHub Pages (para ver dashboards online)</h2>
+    <p>Esto convierte tus archivos HTML en páginas web accesibles con un link. En tu repositorio de GitHub:</p>
+    <ul style="color:#656d76;font-size:14px;padding-left:20px;line-height:2;">
+      <li>Click en <strong>Settings</strong> (pestaña superior del repositorio)</li>
+      <li>Sidebar izquierdo → <strong>Pages</strong></li>
+      <li>Source → <strong>Deploy from a branch</strong></li>
+      <li>Branch → <strong>main</strong> → folder <strong>/ (root)</strong></li>
+      <li>Click <strong>Save</strong></li>
+    </ul>
+    <p>En 2-3 minutos tendrás una URL como:</p>
+    <div class="url-box">https://TU_USERNAME.github.io/portfolio-analista-financiero/</div>
+    <p>Para ver cada dashboard directamente:</p>
+    <div class="url-box">https://TU_USERNAME.github.io/portfolio-analista-financiero/project1_bond_analysis/dashboard.html</div>
+    <div class="url-box">https://TU_USERNAME.github.io/portfolio-analista-financiero/project2_commission_engine/dashboard.html</div>
+    <div class="url-box">https://TU_USERNAME.github.io/portfolio-analista-financiero/project3_portfolio_risk/dashboard.html</div>
+  </div>
+
+  <div class="step">
+    <span class="step-num">7</span><h2>Agregar el link a tu CV y LinkedIn</h2>
+    <p>Una vez publicado, tienes dos links para agregar:</p>
+    <ul style="color:#656d76;font-size:14px;padding-left:20px;line-height:2;">
+      <li><strong>CV (sección Links/Perfil)</strong>: <code>github.com/TU_USERNAME/portfolio-analista-financiero</code></li>
+      <li><strong>LinkedIn (sección "Featured" o "Destaca")</strong>: el mismo link o el de GitHub Pages</li>
+      <li><strong>LinkedIn (sección About/Sobre mí)</strong>: menciona el portafolio en el texto</li>
+    </ul>
+    <div class="note"><strong>Tip reclutadores:</strong> En el README de GitHub aparece primero el resumen de tus proyectos. Los reclutadores técnicos hacen exactamente eso: abren el repositorio y revisan el README. Los 5 proyectos están descritos ahí con metodologías y stack tecnológico.</div>
+  </div>
+
+  <div class="success">
+    ✅ <strong>¡Listo!</strong> Tu portafolio estará público y cualquier reclutador podrá ver tus proyectos, ejecutar los scripts, y revisar los dashboards interactivos con un solo link.
+  </div>
+</div>
+</body>
+</html>

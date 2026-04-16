@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Operations Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f8fa;--bg2:#fff;--bg3:#f0f2f6;
+  --border:#e2e6ef;--border2:#c8d0e0;
+  --text:#1a202c;--text2:#4a5568;--text3:#a0aec0;
+  --blue:#2563eb;--blue-lt:#eff6ff;--blue-bd:#bfdbfe;
+  --green:#16a34a;--green-lt:#f0fdf4;--green-bd:#bbf7d0;
+  --amber:#d97706;--amber-lt:#fffbeb;--amber-bd:#fde68a;
+  --red:#dc2626;--red-lt:#fef2f2;--red-bd:#fecaca;
+  --purple:#7c3aed;--purple-lt:#f5f3ff;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Plus Jakarta Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px 40px;display:flex;align-items:center;justify-content:space-between;}
+.topbar-left{display:flex;align-items:center;gap:16px;}
+.logo{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;}
+.topbar h1{font-size:16px;font-weight:700;}
+.topbar p{font-size:12px;color:var(--text3);font-family:var(--mono);}
+.period-badge{background:var(--blue-lt);color:var(--blue);border:1px solid var(--blue-bd);font-size:11px;font-family:var(--mono);padding:4px 12px;border-radius:20px;font-weight:500;}
+
+.container{padding:28px 40px;max-width:1300px;margin:0 auto;}
+.section-label{font-size:11px;font-family:var(--mono);color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:28px 0 14px;}
+
+/* KPIs */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:8px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;}
+.kpi-label{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:6px;}
+.kpi-val{font-size:24px;font-weight:700;color:var(--text);}
+.kpi-val.blue{color:var(--blue);}
+.kpi-val.green{color:var(--green);}
+.kpi-val.amber{color:var(--amber);}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:3px;font-family:var(--mono);}
+.delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-family:var(--mono);font-weight:500;padding:2px 7px;border-radius:4px;margin-left:6px;}
+.delta.up{background:var(--green-lt);color:var(--green);}
+.delta.dn{background:var(--red-lt);color:var(--red);}
+
+/* Main grid */
+.main-grid{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:22px;}
+.card h3{font-size:14px;font-weight:600;margin-bottom:4px;}
+.card p{font-size:12px;color:var(--text3);font-family:var(--mono);margin-bottom:18px;}
+.chart-wrap{position:relative;}
+
+/* Rep table */
+.rep-table{width:100%;border-collapse:collapse;font-size:12px;}
+.rep-table thead th{padding:8px 12px;text-align:left;font-size:10px;font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg3);white-space:nowrap;}
+.rep-table tbody tr{border-bottom:1px solid var(--border);}
+.rep-table tbody tr:hover{background:var(--bg3);}
+.rep-table tbody td{padding:10px 12px;font-family:var(--mono);font-size:11px;color:var(--text2);}
+.rep-table tbody td.name{font-family:var(--sans);font-size:12px;font-weight:500;color:var(--text);}
+
+/* Attainment bar */
+.att-bar{display:flex;align-items:center;gap:8px;}
+.att-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.att-fill{height:100%;border-radius:3px;transition:width 0.6s ease;}
+.att-label{font-size:10px;font-family:var(--mono);min-width:36px;text-align:right;}
+
+/* Quota attainment colors */
+.att-danger{background:var(--red);}
+.att-warn{background:var(--amber);}
+.att-ok{background:var(--blue);}
+.att-great{background:var(--green);}
+
+/* Plan pills */
+.pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-family:var(--mono);font-weight:500;letter-spacing:0.04em;}
+.pill-hunter{background:var(--purple-lt);color:var(--purple);}
+.pill-farmer{background:var(--blue-lt);color:var(--blue);}
+
+/* Breakdown card */
+.breakdown-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.tier-list{list-style:none;}
+.tier-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;font-family:var(--mono);}
+.tier-item:last-child{border:none;}
+.tier-item .band{color:var(--text3);}
+.tier-item .rate{color:var(--blue);font-weight:500;}
+.tier-item .comm{color:var(--text);font-weight:500;}
+
+.total-row{display:flex;justify-content:space-between;padding:12px 16px;background:var(--blue-lt);border:1px solid var(--blue-bd);border-radius:8px;font-size:13px;font-weight:600;margin-top:12px;}
+.total-row .label{color:var(--blue);}
+.total-row .value{color:var(--blue);}
+
+/* Calculator */
+.calc-inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.input-group{display:flex;flex-direction:column;gap:5px;}
+.input-group label{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:0.08em;}
+.input-group input,.input-group select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-family:var(--mono);font-size:12px;outline:none;}
+.input-group input:focus,.input-group select:focus{border-color:var(--blue);}
+.btn{background:var(--blue);color:#fff;border:none;padding:9px 18px;border-radius:6px;font-family:var(--sans);font-weight:600;font-size:12px;cursor:pointer;}
+.btn:hover{background:#1d4ed8;}
+.calc-result{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
+.cr{background:var(--bg3);border-radius:6px;padding:12px;text-align:center;}
+.cr .cr-label{font-size:10px;font-family:var(--mono);color:var(--text3);}
+.cr .cr-val{font-size:16px;font-weight:700;color:var(--blue);margin-top:4px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">HG</div>
+    <div>
+      <h1>Sales Operations Dashboard</h1>
+      <p>Motor de Comisiones · KPIs Comerciales</p>
+    </div>
+  </div>
+  <span class="period-badge">MARZO 2025</span>
+</div>
+
+<div class="container">
+
+  <div class="section-label">kpis del período</div>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">VENTAS TOTALES</div>
+      <div class="kpi-val blue">$135.1M</div>
+      <div class="kpi-sub">CLP · 8 representantes</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">COMISIONES TOTALES</div>
+      <div class="kpi-val">$5.82M</div>
+      <div class="kpi-sub">4.31% ventas</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">CUOTA PROMEDIO</div>
+      <div class="kpi-val amber">94.7%</div>
+      <div class="kpi-sub">Meta: 100%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">SOBRE CUOTA (100%+)</div>
+      <div class="kpi-val green">3 / 8</div>
+      <div class="kpi-sub">representantes</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">TOP PERFORMER</div>
+      <div class="kpi-val" style="font-size:16px;">V. Reyes</div>
+      <div class="kpi-sub">$32.5M · $1.98M comisión</div>
+    </div>
+  </div>
+
+  <div class="section-label">rendimiento por representante</div>
+  <div class="main-grid">
+    <div class="card">
+      <h3>Liquidación de Comisiones</h3>
+      <p>Desglose por rep: ventas, cuota, comisión base, acelerador y bonos</p>
+      <table class="rep-table">
+        <thead>
+          <tr>
+            <th>Representante</th><th>Plan</th><th>Ventas</th><th>Cuota %</th>
+            <th>Comis. Base</th><th>Acelerador</th><th>Kickers</th><th>TOTAL</th>
+          </tr>
+        </thead>
+        <tbody id="repTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Attainment de Cuota</h3>
+      <p>% logrado vs cuota mensual asignada</p>
+      <div id="attainmentList"></div>
+    </div>
+  </div>
+
+  <div class="section-label">composición de comisiones y tendencia</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px;">
+    <div class="card">
+      <h3>Comisión por Rep</h3>
+      <p>Total payout incluyendo aceleradores y kickers</p>
+      <div class="chart-wrap" style="height:220px;"><canvas id="payoutChart" role="img" aria-label="Comisión total por representante"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Composición del Payout</h3>
+      <p>Base vs acelerador vs kickers</p>
+      <div class="chart-wrap" style="height:220px;"><canvas id="stackChart" role="img" aria-label="Composición de comisión por representante"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Tendencia Ventas (6m)</h3>
+      <p>Total equipo Hunters + Farmers</p>
+      <div class="chart-wrap" style="height:220px;"><canvas id="trendChart" role="img" aria-label="Tendencia de ventas últimos 6 meses"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">calculadora de comisión</div>
+  <div class="card">
+    <h3>Simulador de Comisión</h3>
+    <p>Calcula el payout exacto según el plan, monto de ventas y logro de cuota</p>
+    <div class="calc-inputs">
+      <div class="input-group">
+        <label>PLAN COMERCIAL</label>
+        <select id="c_plan">
+          <option value="hunter">Hunter (Nuevos Clientes)</option>
+          <option value="farmer">Farmer (Account Mgmt)</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>VENTAS DEL MES (CLP)</label>
+        <input type="number" id="c_sales" value="20000000" step="500000">
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button class="btn" onclick="calcCommission()">Calcular →</button>
+      </div>
+    </div>
+    <div class="calc-result" id="calcResult"></div>
+  </div>
+
+</div>
+
+<script>
+const reps = [
+  {name:"Valentina Reyes", plan:"HUNTER", sales:32500000, quota:20000000, base:1475000, accel:368750, kickers:130000, total:1973750},
+  {name:"Sebastián Muñoz", plan:"HUNTER", sales:18200000, quota:20000000, base:596000,  accel:149000, kickers:30000,  total:775000},
+  {name:"Catalina Vega",   plan:"HUNTER", sales:9800000,  quota:20000000, base:274000,  accel:0,      kickers:0,      total:274000},
+  {name:"Rodrigo Pizarro", plan:"HUNTER", sales:4200000,  quota:20000000, base:84000,   accel:0,      kickers:0,      total:84000},
+  {name:"Isidora Fuentes", plan:"FARMER",  sales:28600000, quota:25000000, base:780000,  accel:156000, kickers:65000,  total:1001000},
+  {name:"Felipe Contreras",plan:"FARMER",  sales:22100000, quota:25000000, base:591000,  accel:118200, kickers:25000,  total:734200},
+  {name:"Antonia Soto",    plan:"FARMER",  sales:12400000, quota:25000000, base:303000,  accel:0,      kickers:0,      total:303000},
+  {name:"Matías Godoy",    plan:"FARMER",  sales:7300000,  quota:25000000, base:161000,  accel:0,      kickers:0,      total:161000},
+];
+
+function fmt(n){return '$'+(n/1000000).toFixed(2)+'M';}
+function fmtK(n){return '$'+(n/1000).toFixed(0)+'K';}
+function attClass(pct){return pct>=120?'att-great':pct>=100?'att-ok':pct>=80?'att-warn':'att-danger';}
+
+// Table
+const tbody = document.getElementById('repTableBody');
+reps.forEach(r=>{
+  const att = r.sales/r.quota*100;
+  const pillClass = r.plan==='HUNTER'?'pill-hunter':'pill-farmer';
+  tbody.innerHTML+=`<tr>
+    <td class="name">${r.name}</td>
+    <td><span class="pill ${pillClass}">${r.plan}</span></td>
+    <td>${fmt(r.sales)}</td>
+    <td>${att.toFixed(0)}%</td>
+    <td>${fmtK(r.base)}</td>
+    <td style="color:var(--green)">${r.accel>0?'+'+fmtK(r.accel):'—'}</td>
+    <td style="color:var(--amber)">${r.kickers>0?'+'+fmtK(r.kickers):'—'}</td>
+    <td style="font-weight:600;color:var(--blue)">${fmtK(r.total)}</td>
+  </tr>`;
+});
+
+// Attainment bars
+const attList = document.getElementById('attainmentList');
+reps.forEach(r=>{
+  const att = Math.min(r.sales/r.quota*100,150);
+  const raw = r.sales/r.quota*100;
+  attList.innerHTML+=`<div style="margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:4px;">
+      <span style="color:var(--text)">${r.name.split(' ')[0]}</span>
+      <span style="color:${raw>=100?'var(--green)':raw>=80?'var(--amber)':'var(--red)'}">${raw.toFixed(0)}%</span>
+    </div>
+    <div class="att-track"><div class="att-fill ${attClass(raw)}" style="width:${Math.min(att,100)}%"></div></div>
+  </div>`;
+});
+
+// Payout chart
+new Chart(document.getElementById('payoutChart'),{
+  type:'bar',
+  data:{
+    labels:reps.map(r=>r.name.split(' ')[0]),
+    datasets:[{label:'Payout Total',data:reps.map(r=>r.total),backgroundColor:reps.map(r=>r.sales/r.quota>=1?'rgba(37,99,235,0.75)':'rgba(160,174,192,0.5)'),borderRadius:4}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+ctx.raw.toLocaleString()}}},scales:{x:{ticks:{color:'#a0aec0',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#a0aec0',font:{size:10},callback:v=>'$'+v/1000+'K'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Stack chart
+new Chart(document.getElementById('stackChart'),{
+  type:'bar',
+  data:{
+    labels:reps.map(r=>r.name.split(' ')[0]),
+    datasets:[
+      {label:'Base',data:reps.map(r=>r.base),backgroundColor:'rgba(37,99,235,0.6)',stack:'a'},
+      {label:'Acelerador',data:reps.map(r=>r.accel),backgroundColor:'rgba(22,163,74,0.6)',stack:'a'},
+      {label:'Kickers',data:reps.map(r=>r.kickers),backgroundColor:'rgba(217,119,6,0.6)',stack:'a'},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#a0aec0',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#a0aec0',font:{size:10},callback:v=>'$'+v/1000+'K'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+});
+
+// Trend chart
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{
+    labels:['Oct','Nov','Dic','Ene','Feb','Mar'],
+    datasets:[
+      {label:'Hunters',data:[87,92,74,95,101,110],borderColor:'rgba(37,99,235,0.8)',backgroundColor:'rgba(37,99,235,0.05)',tension:0.4,fill:true,pointRadius:4},
+      {label:'Farmers',data:[68,72,65,78,82,91],borderColor:'rgba(22,163,74,0.8)',backgroundColor:'rgba(22,163,74,0.05)',tension:0.4,fill:true,pointRadius:4},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5568',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#a0aec0',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},y:{ticks:{color:'#a0aec0',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+});
+
+// Commission calculator
+const hunterTiers=[{from:0,to:5e6,r:0.02},{from:5e6,to:15e6,r:0.03},{from:15e6,to:30e6,r:0.04},{from:30e6,to:Infinity,r:0.055}];
+const farmerTiers=[{from:0,to:10e6,r:0.018},{from:10e6,to:25e6,r:0.028},{from:25e6,to:Infinity,r:0.038}];
+const quotas={hunter:20e6,farmer:25e6};
+const accels={hunter:{100:1.25,120:1.50},farmer:{100:1.20,120:1.40}};
+
+function tieredComm(sales,tiers){
+  let total=0,rem=sales;
+  for(const t of tiers){
+    if(rem<=0)break;
+    const band=t.to===Infinity?rem:Math.min(rem,t.to-t.from);
+    total+=band*t.r;
+    rem-=band;
+  }
+  return total;
+}
+
+function calcCommission(){
+  const plan=document.getElementById('c_plan').value;
+  const sales=parseFloat(document.getElementById('c_sales').value);
+  const tiers=plan==='hunter'?hunterTiers:farmerTiers;
+  const quota=quotas[plan];
+  const base=tieredComm(sales,tiers);
+  const att=sales/quota;
+  const accelSet=accels[plan];
+  let accel=1;
+  if(att>=1.20)accel=accelSet[120];
+  else if(att>=1.00)accel=accelSet[100];
+  const total=base*accel;
+  const effRate=total/sales*100;
+  const cr=document.getElementById('calcResult');
+  cr.innerHTML=`
+    <div class="cr"><div class="cr-label">CUOTA LOGRADA</div><div class="cr-val" style="color:${att>=1?'var(--green)':'var(--amber)'}">${(att*100).toFixed(1)}%</div></div>
+    <div class="cr"><div class="cr-label">COMISIÓN BASE</div><div class="cr-val">$${base.toLocaleString('es-CL',{maximumFractionDigits:0})}</div></div>
+    <div class="cr"><div class="cr-label">ACELERADOR x${accel.toFixed(2)}</div><div class="cr-val" style="color:var(--green)">$${(total-base).toLocaleString('es-CL',{maximumFractionDigits:0})}</div></div>
+    <div class="cr"><div class="cr-label">TOTAL PAYOUT</div><div class="cr-val" style="font-size:18px;color:var(--blue)">$${total.toLocaleString('es-CL',{maximumFractionDigits:0})}</div></div>`;
+}
+calcCommission();
+</script>
+</body>
+</html>

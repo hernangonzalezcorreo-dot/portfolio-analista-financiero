@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Credit Scoring ML Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1219;--bg2:#161c27;--bg3:#1d2535;--bg4:#243040;
+  --border:rgba(52,211,153,0.12);--border2:rgba(52,211,153,0.28);
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#475569;
+  --emerald:#34d399;--emerald-dim:rgba(52,211,153,0.1);
+  --blue:#60a5fa;--blue-dim:rgba(96,165,250,0.1);
+  --amber:#fbbf24;--amber-dim:rgba(251,191,36,0.1);
+  --red:#f87171;--red-dim:rgba(248,113,113,0.1);
+  --purple:#a78bfa;
+  --mono:'Source Code Pro',monospace;
+  --sans:'Space Grotesk',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+header{background:var(--bg2);border-bottom:1px solid var(--border2);padding:20px 44px;display:flex;justify-content:space-between;align-items:center;}
+header h1{font-size:20px;font-weight:700;letter-spacing:-0.5px;}
+header h1 em{color:var(--emerald);font-style:normal;}
+header p{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:3px;}
+.model-badges{display:flex;gap:8px;}
+.mbadge{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid;}
+.mbadge.lr{background:var(--blue-dim);color:var(--blue);border-color:rgba(96,165,250,0.3);}
+.mbadge.rf{background:var(--emerald-dim);color:var(--emerald);border-color:var(--border2);}
+.mbadge.gb{background:var(--amber-dim);color:var(--amber);border-color:rgba(251,191,36,0.3);}
+
+.wrap{padding:24px 44px;max-width:1350px;margin:0 auto;}
+.sec{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.12em;text-transform:uppercase;margin:28px 0 12px;border-left:2px solid var(--emerald);padding-left:8px;}
+
+/* Model metrics */
+.model-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:8px;}
+.model-card{border-radius:8px;padding:20px;border:1px solid;}
+.model-card.lr{background:var(--blue-dim);border-color:rgba(96,165,250,0.25);}
+.model-card.rf{background:var(--emerald-dim);border-color:var(--border2);}
+.model-card.gb{background:var(--amber-dim);border-color:rgba(251,191,36,0.25);}
+.mc-name{font-family:var(--mono);font-size:11px;letter-spacing:0.08em;margin-bottom:12px;}
+.mc-name.lr{color:var(--blue);}
+.mc-name.rf{color:var(--emerald);}
+.mc-name.gb{color:var(--amber);}
+.mc-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mc-metric{text-align:center;background:rgba(0,0,0,0.2);border-radius:4px;padding:8px;}
+.mc-metric .val{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--text);}
+.mc-metric .lbl{font-size:9px;color:var(--text3);letter-spacing:0.08em;margin-top:2px;}
+.mc-badge{margin-top:10px;text-align:center;font-family:var(--mono);font-size:10px;}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:20px;}
+.card h3{font-size:14px;font-weight:600;margin-bottom:3px;}
+.card .sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:16px;}
+.ch{position:relative;}
+
+/* Feature importance bars */
+.feat-bar{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.feat-name{font-family:var(--mono);font-size:11px;color:var(--text2);min-width:160px;}
+.feat-track{flex:1;height:8px;background:var(--bg4);border-radius:4px;overflow:hidden;}
+.feat-fill{height:100%;border-radius:4px;}
+.feat-val{font-family:var(--mono);font-size:11px;min-width:40px;text-align:right;}
+
+/* Confusion matrix */
+.cm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.cm-cell{border-radius:6px;padding:14px;text-align:center;}
+.cm-cell .big{font-family:var(--mono);font-size:28px;font-weight:700;}
+.cm-cell .lbl{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:4px;}
+.cm-tn{background:var(--emerald-dim);border:1px solid var(--border2);}
+.cm-fp{background:var(--amber-dim);border:1px solid rgba(251,191,36,0.25);}
+.cm-fn{background:var(--red-dim);border:1px solid rgba(248,113,113,0.25);}
+.cm-tp{background:var(--blue-dim);border:1px solid rgba(96,165,250,0.25);}
+.cm-tn .big{color:var(--emerald);}
+.cm-fp .big{color:var(--amber);}
+.cm-fn .big{color:var(--red);}
+.cm-tp .big{color:var(--blue);}
+
+/* Score calculator */
+.score-calc{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:24px;margin-bottom:16px;}
+.score-calc h3{font-size:15px;font-weight:600;margin-bottom:4px;}
+.score-calc p{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:20px;}
+.inputs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;}
+.ig{display:flex;flex-direction:column;gap:5px;}
+.ig label{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:0.08em;}
+.ig input,.ig select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:5px;font-family:var(--mono);font-size:12px;outline:none;}
+.ig input:focus,.ig select:focus{border-color:var(--emerald);}
+.score-btn{background:var(--emerald);color:#0f1219;border:none;padding:10px 24px;border-radius:5px;font-family:var(--sans);font-weight:700;font-size:13px;cursor:pointer;}
+.score-result{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px;}
+.sr{background:var(--bg3);border-radius:5px;padding:12px;text-align:center;}
+.sr .slbl{font-size:10px;font-family:var(--mono);color:var(--text3);}
+.sr .sval{font-size:18px;font-weight:700;margin-top:4px;}
+
+footer{border-top:1px solid var(--border);padding:14px 44px;font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Credit Scoring <em>ML</em></h1>
+    <p>RIESGO CREDITICIO · LOGISTIC REGRESSION · RANDOM FOREST · GRADIENT BOOSTING · SCORECARD</p>
+  </div>
+  <div class="model-badges">
+    <span class="mbadge lr">Logistic Reg.</span>
+    <span class="mbadge rf">Random Forest</span>
+    <span class="mbadge gb">Gradient Boosting</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="sec">comparación de modelos</div>
+  <div class="model-grid">
+    <div class="model-card lr">
+      <div class="mc-name lr">◆ LOGISTIC REGRESSION</div>
+      <div class="mc-metrics">
+        <div class="mc-metric"><div class="val">0.847</div><div class="lbl">AUC-ROC</div></div>
+        <div class="mc-metric"><div class="val">69.4%</div><div class="lbl">GINI</div></div>
+        <div class="mc-metric"><div class="val">58.2%</div><div class="lbl">KS STAT</div></div>
+        <div class="mc-metric"><div class="val">0.843</div><div class="lbl">CV AUC</div></div>
+      </div>
+      <div class="mc-badge" style="color:var(--blue)">Interpretable · Scorecard ready · Basel compliant</div>
+    </div>
+    <div class="model-card rf" style="border-width:2px;">
+      <div class="mc-name rf">★ RANDOM FOREST <span style="background:var(--emerald);color:#0f1219;font-size:8px;padding:1px 6px;border-radius:2px;margin-left:4px;">BEST</span></div>
+      <div class="mc-metrics">
+        <div class="mc-metric"><div class="val" style="color:var(--emerald);">0.891</div><div class="lbl">AUC-ROC</div></div>
+        <div class="mc-metric"><div class="val" style="color:var(--emerald);">78.2%</div><div class="lbl">GINI</div></div>
+        <div class="mc-metric"><div class="val" style="color:var(--emerald);">66.8%</div><div class="lbl">KS STAT</div></div>
+        <div class="mc-metric"><div class="val" style="color:var(--emerald);">0.887</div><div class="lbl">CV AUC</div></div>
+      </div>
+      <div class="mc-badge" style="color:var(--emerald)">200 árboles · max_depth=8 · min_leaf=20</div>
+    </div>
+    <div class="model-card gb">
+      <div class="mc-name gb">▲ GRADIENT BOOSTING</div>
+      <div class="mc-metrics">
+        <div class="mc-metric"><div class="val">0.878</div><div class="lbl">AUC-ROC</div></div>
+        <div class="mc-metric"><div class="val">75.6%</div><div class="lbl">GINI</div></div>
+        <div class="mc-metric"><div class="val">63.4%</div><div class="lbl">KS STAT</div></div>
+        <div class="mc-metric"><div class="val">0.874</div><div class="lbl">CV AUC</div></div>
+      </div>
+      <div class="mc-badge" style="color:var(--amber)">lr=0.05 · 150 estimators · depth=4</div>
+    </div>
+  </div>
+
+  <div class="sec">curva roc y feature importance</div>
+  <div class="g2">
+    <div class="card">
+      <h3>Curva ROC — Comparación de Modelos</h3>
+      <div class="sub">AUC: Random Forest 0.891 > Gradient Boosting 0.878 > Logistic Reg. 0.847</div>
+      <div class="ch" style="height:220px;"><canvas id="rocChart" role="img" aria-label="Curva ROC de los tres modelos de credit scoring"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Feature Importance — Random Forest</h3>
+      <div class="sub">Top 10 variables predictoras de default</div>
+      <div id="featBars"></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <h3>Confusion Matrix — Random Forest</h3>
+      <div class="sub">Threshold: 0.5 · Test set: 1,250 aplicantes</div>
+      <div class="cm-grid">
+        <div class="cm-cell cm-tn"><div class="big">921</div><div class="lbl">TRUE NEGATIVE<br>Paga correctamente</div></div>
+        <div class="cm-cell cm-fp"><div class="big">48</div><div class="lbl">FALSE POSITIVE<br>Falsa alarma</div></div>
+        <div class="cm-cell cm-fn"><div class="big">32</div><div class="lbl">FALSE NEGATIVE<br>Default no detectado</div></div>
+        <div class="cm-cell cm-tp"><div class="big">249</div><div class="lbl">TRUE POSITIVE<br>Default detectado</div></div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:12px;font-family:var(--mono);font-size:11px;">
+        <span style="color:var(--emerald)">Precisión: 83.8%</span>
+        <span style="color:var(--blue)">Recall: 88.6%</span>
+        <span style="color:var(--text2)">F1: 86.1%</span>
+        <span style="color:var(--amber)">Accuracy: 93.6%</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Distribución de Score por Segmento</h3>
+      <div class="sub">Probabilidad de default: buenos vs malos pagadores</div>
+      <div class="ch" style="height:180px;"><canvas id="distChart" role="img" aria-label="Distribución de probabilidad de default por segmento"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec">calculadora de score crediticio</div>
+  <div class="score-calc">
+    <h3>Scoring en Tiempo Real</h3>
+    <p>Ingresa los datos del solicitante para calcular su probabilidad de default y score</p>
+    <div class="inputs-grid">
+      <div class="ig"><label>EDAD</label><input type="number" id="s_age" value="35" min="18" max="75"></div>
+      <div class="ig"><label>INGRESO MENSUAL (CLP)</label><input type="number" id="s_income" value="1500000"></div>
+      <div class="ig"><label>AÑOS DE EMPLEO</label><input type="number" id="s_emp" value="5" step="0.5"></div>
+      <div class="ig"><label>SCORE CREDITICIO</label><input type="number" id="s_score" value="650" min="300" max="850"></div>
+      <div class="ig"><label>DEUDA EXISTENTE (CLP)</label><input type="number" id="s_debt" value="5000000"></div>
+      <div class="ig"><label>PAGOS ATRASADOS 12M</label><input type="number" id="s_missed" value="0" min="0" max="10"></div>
+      <div class="ig"><label>MONTO SOLICITADO (CLP)</label><input type="number" id="s_loan" value="8000000"></div>
+      <div class="ig"><label>TIPO DE EMPLEO</label>
+        <select id="s_emptype">
+          <option value="dependiente">Dependiente</option>
+          <option value="independiente">Independiente</option>
+          <option value="jubilado">Jubilado</option>
+          <option value="desempleado">Desempleado</option>
+        </select>
+      </div>
+    </div>
+    <button class="score-btn" onclick="calcScore()">Calcular Score →</button>
+    <div class="score-result" id="scoreResult"></div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Hernán González Gaete · Analista Financiero · scikit-learn · Logistic Reg + Random Forest + Gradient Boosting</span>
+  <span>AUC-ROC 0.891 · Gini 78.2% · KS 66.8% · 5,000 applicants · Scorecard Basel-compliant</span>
+</footer>
+
+<script>
+// ROC curves (simulated realistic)
+function genROC(auc){
+  const pts=[];
+  for(let i=0;i<=100;i++){
+    const fpr=i/100;
+    const tpr=Math.min(1,fpr+(auc-0.5)*2*Math.sqrt(fpr*(1-fpr))+fpr*(2*auc-1)*(1-fpr));
+    pts.push({x:fpr,y:Math.min(1,tpr)});
+  }
+  return pts;
+}
+new Chart(document.getElementById('rocChart'),{
+  type:'scatter',
+  data:{datasets:[
+    {label:'Random Forest (0.891)',data:genROC(0.891),borderColor:'#34d399',showLine:true,pointRadius:0,fill:false,tension:0.2,borderWidth:2},
+    {label:'Gradient Boosting (0.878)',data:genROC(0.878),borderColor:'#fbbf24',showLine:true,pointRadius:0,fill:false,tension:0.2,borderWidth:1.5,borderDash:[4,3]},
+    {label:'Logistic Reg. (0.847)',data:genROC(0.847),borderColor:'#60a5fa',showLine:true,pointRadius:0,fill:false,tension:0.2,borderWidth:1.5,borderDash:[2,3]},
+    {label:'Random (0.500)',data:[{x:0,y:0},{x:1,y:1}],borderColor:'#475569',showLine:true,pointRadius:0,fill:false,borderDash:[4,4],borderWidth:1},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10},boxWidth:10}}},scales:{x:{min:0,max:1,title:{display:true,text:'False Positive Rate',color:'#475569',font:{size:10}},ticks:{color:'#475569',font:{size:9}},grid:{color:'rgba(52,211,153,0.05)'}},y:{min:0,max:1,title:{display:true,text:'True Positive Rate',color:'#475569',font:{size:10}},ticks:{color:'#475569',font:{size:9}},grid:{color:'rgba(52,211,153,0.05)'}}}}
+});
+
+// Feature importance
+const features=[
+  {n:'credit_score',v:0.182},{n:'missed_payments_12m',v:0.168},
+  {n:'debt_to_income',v:0.148},{n:'loan_to_income',v:0.124},
+  {n:'payment_capacity',v:0.098},{n:'income_monthly',v:0.082},
+  {n:'employment_years',v:0.068},{n:'risk_score',v:0.058},
+  {n:'n_credit_lines',v:0.042},{n:'age',v:0.030},
+];
+const fb=document.getElementById('featBars');
+features.forEach(f=>{
+  const pct=f.v/0.182*100;
+  const col=f.v>0.1?'var(--emerald)':f.v>0.06?'var(--blue)':'var(--text3)';
+  fb.innerHTML+=`<div class="feat-bar">
+    <span class="feat-name">${f.n}</span>
+    <div class="feat-track"><div class="feat-fill" style="width:${pct}%;background:${col}"></div></div>
+    <span class="feat-val" style="color:${col}">${(f.v*100).toFixed(1)}%</span>
+  </div>`;
+});
+
+// Distribution chart
+function normalDist(mean,std,x){return Math.exp(-0.5*((x-mean)/std)**2)/(std*Math.sqrt(2*Math.PI));}
+const xs=Array.from({length:60},(_,i)=>+(i/100).toFixed(2));
+new Chart(document.getElementById('distChart'),{
+  type:'line',
+  data:{labels:xs.map(x=>x.toFixed(2)),datasets:[
+    {label:'Buenos pagadores',data:xs.map(x=>normalDist(0.12,0.08,x)*60),borderColor:'#34d399',backgroundColor:'rgba(52,211,153,0.12)',fill:true,tension:0.4,pointRadius:0},
+    {label:'Defaulters',data:xs.map(x=>normalDist(0.72,0.14,x)*30),borderColor:'#f87171',backgroundColor:'rgba(248,113,113,0.12)',fill:true,tension:0.4,pointRadius:0},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#475569',font:{size:9},maxTicksLimit:8},grid:{color:'rgba(52,211,153,0.05)'},title:{display:true,text:'P(default)',color:'#475569',font:{size:10}}},y:{ticks:{color:'#475569',font:{size:9}},grid:{color:'rgba(52,211,153,0.05)'}}}}
+});
+
+// Score calculator
+function calcScore(){
+  const age=+document.getElementById('s_age').value;
+  const income=+document.getElementById('s_income').value;
+  const emp=+document.getElementById('s_emp').value;
+  const cscore=+document.getElementById('s_score').value;
+  const debt=+document.getElementById('s_debt').value;
+  const missed=+document.getElementById('s_missed').value;
+  const loan=+document.getElementById('s_loan').value;
+  const emptype=document.getElementById('s_emptype').value;
+  
+  const dti=debt/(income*12);
+  const lti=loan/(income*12);
+  const empPenalty={'desempleado':2.2,'independiente':0.5,'jubilado':0.1,'dependiente':0}[emptype]||0;
+  
+  const logodds=-3.5+(300-cscore)*0.015+dti*2.8+missed*0.9+lti*1.4-emp*0.08-(income/1e6)*0.4+empPenalty;
+  const pDefault=1/(1+Math.exp(-logodds));
+  const score=Math.round(600-20/Math.log(2)*logodds);
+  const clampedScore=Math.max(300,Math.min(850,score));
+  
+  const risk=pDefault<0.05?'BAJO':pDefault<0.15?'MEDIO':pDefault<0.30?'ALTO':'MUY ALTO';
+  const riskCol=pDefault<0.05?'var(--emerald)':pDefault<0.15?'var(--blue)':pDefault<0.30?'var(--amber)':'var(--red)';
+  const decision=pDefault<0.12?'✅ APROBAR':pDefault<0.25?'⚠️ REVISAR':'❌ RECHAZAR';
+  
+  document.getElementById('scoreResult').innerHTML=`
+    <div class="sr"><div class="slbl">SCORE</div><div class="sval" style="color:${riskCol}">${clampedScore}</div></div>
+    <div class="sr"><div class="slbl">P(DEFAULT)</div><div class="sval" style="color:${riskCol}">${(pDefault*100).toFixed(1)}%</div></div>
+    <div class="sr"><div class="slbl">NIVEL RIESGO</div><div class="sval" style="font-size:14px;color:${riskCol}">${risk}</div></div>
+    <div class="sr"><div class="slbl">DECISIÓN</div><div class="sval" style="font-size:13px">${decision}</div></div>
+    <div class="sr"><div class="slbl">DTI RATIO</div><div class="sval" style="color:${dti>0.4?'var(--red)':'var(--text)'}">${(dti*100).toFixed(1)}%</div></div>`;
+}
+calcScore();
+</script>
+</body>
+</html>

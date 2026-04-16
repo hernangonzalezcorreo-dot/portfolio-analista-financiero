@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fixed Income Dashboard — Mercado Chileno</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  :root {
+    --bg: #0a0e17;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --border: rgba(99,179,237,0.15);
+    --border2: rgba(99,179,237,0.3);
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --accent: #63b3ed;
+    --accent2: #48bb78;
+    --accent3: #f6ad55;
+    --danger: #fc8181;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #0d1b2e 0%, #0a1628 100%);
+    border-bottom: 1px solid var(--border2);
+    padding: 32px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left h1 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+    color: #fff;
+  }
+  .header-left h1 span { color: var(--accent); }
+  .header-left p { font-size: 12px; color: var(--text3); margin-top: 4px; font-family: var(--mono); }
+  .badge {
+    background: rgba(99,179,237,0.1); border: 1px solid var(--border2);
+    color: var(--accent); font-family: var(--mono); font-size: 11px;
+    padding: 4px 12px; border-radius: 4px; letter-spacing: 0.05em;
+  }
+
+  /* ── Layout ── */
+  .main { padding: 32px 48px; max-width: 1400px; margin: 0 auto; }
+  
+  .section-title {
+    font-size: 11px; font-family: var(--mono); color: var(--text3);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 16px; margin-top: 36px;
+    border-left: 2px solid var(--accent); padding-left: 10px;
+  }
+
+  /* ── KPI Cards ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .kpi {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .kpi-label { font-size: 11px; color: var(--text3); font-family: var(--mono); letter-spacing: 0.08em; }
+  .kpi-value { font-size: 28px; font-weight: 700; margin: 8px 0 4px; color: #fff; }
+  .kpi-sub { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+  .kpi.up .kpi-value { color: var(--accent2); }
+  .kpi.warn .kpi-value { color: var(--accent3); }
+  .kpi.danger .kpi-value { color: var(--danger); }
+
+  /* ── Bond Table ── */
+  .table-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  thead th {
+    background: var(--bg3); color: var(--text3);
+    padding: 10px 16px; text-align: left;
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid rgba(99,179,237,0.06); }
+  tbody tr:hover { background: rgba(99,179,237,0.04); }
+  tbody td { padding: 12px 16px; color: var(--text2); }
+  tbody td.name { color: var(--text); font-family: var(--sans); font-size: 13px; }
+  tbody td.accent { color: var(--accent); }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 3px;
+    font-size: 10px; font-family: var(--mono); font-weight: 500;
+  }
+  .pill-aaa { background: rgba(72,187,120,0.15); color: var(--accent2); border: 1px solid rgba(72,187,120,0.3); }
+  .pill-a { background: rgba(99,179,237,0.15); color: var(--accent); border: 1px solid rgba(99,179,237,0.3); }
+  .pill-clp { background: rgba(246,173,85,0.12); color: var(--accent3); border: 1px solid rgba(246,173,85,0.25); }
+  .pill-uf { background: rgba(99,179,237,0.12); color: var(--accent); border: 1px solid rgba(99,179,237,0.25); }
+
+  /* ── Charts Grid ── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .chart-card h3 {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    margin-bottom: 4px;
+  }
+  .chart-card p { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* ── Stress Test ── */
+  .stress-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stress-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 20px;
+  }
+  .stress-card h4 { font-size: 12px; color: var(--text2); font-family: var(--mono); margin-bottom: 12px; }
+  .stress-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid rgba(99,179,237,0.06);
+    font-size: 12px; font-family: var(--mono);
+  }
+  .stress-row .bond-id { color: var(--text3); }
+  .stress-row .val { font-weight: 500; }
+  .stress-row .val.neg { color: var(--danger); }
+  .stress-row .val.pos { color: var(--accent2); }
+
+  /* ── Scenario Calculator ── */
+  .calc-card {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 28px;
+    margin-bottom: 32px;
+  }
+  .calc-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .calc-card p { font-size: 12px; color: var(--text3); font-family: var(--mono); margin-bottom: 24px; }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 16px; align-items: end; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-group label { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 0.08em; }
+  .input-group input, .input-group select {
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 4px;
+    font-family: var(--mono); font-size: 13px;
+    outline: none;
+  }
+  .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
+  .btn-calc {
+    background: var(--accent); color: #0a0e17;
+    border: none; padding: 8px 20px; border-radius: 4px;
+    font-family: var(--sans); font-weight: 600; font-size: 13px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn-calc:hover { background: #90cdf4; }
+  .result-row {
+    margin-top: 20px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+  }
+  .result-item { background: var(--bg3); border-radius: 4px; padding: 14px; }
+  .result-item .r-label { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+  .result-item .r-value { font-size: 18px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+  .result-item .r-value.neg { color: var(--danger); }
+  .result-item .r-value.pos { color: var(--accent2); }
+
+  /* ── Footer ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 48px;
+    font-size: 11px; color: var(--text3); font-family: var(--mono);
+    display: flex; justify-content: space-between;
+  }
+
+  @media (max-width: 900px) {
+    .header, .main, .footer { padding-left: 20px; padding-right: 20px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .stress-grid { grid-template-columns: 1fr; }
+    .calc-grid { grid-template-columns: 1fr 1fr; }
+    .result-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Fixed Income <span>Analytics</span></h1>
+    <p>MERCADO SOBERANO CHILENO · BTP · BCU · BTU · Q1 2025</p>
+  </div>
+  <div><span class="badge">HERNÁN GONZÁLEZ · ANALISTA FINANCIERO</span></div>
+</div>
+
+<div class="main">
+
+  <!-- KPIs -->
+  <div class="section-title">resumen de mercado</div>
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">TASA POLÍTICA MONETARIA</div>
+      <div class="kpi-value">5.00%</div>
+      <div class="kpi-sub">BCCh · Última reunión mar-2025</div>
+    </div>
+    <div class="kpi warn">
+      <div class="kpi-label">YIELD BTP 10 AÑOS</div>
+      <div class="kpi-value">6.40%</div>
+      <div class="kpi-sub">+18 pbs vs hace 3 meses</div>
+    </div>
+    <div class="kpi up">
+      <div class="kpi-label">BREAKEVEN INFLACIÓN 5Y</div>
+      <div class="kpi-value">3.20%</div>
+      <div class="kpi-sub">CLP 5Y − UF 5Y</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">PENDIENTE CURVA 2Y-10Y</div>
+      <div class="kpi-value">0.72%</div>
+      <div class="kpi-sub">Curva normal · sin inversión</div>
+    </div>
+  </div>
+
+  <!-- Bond Table -->
+  <div class="section-title">instrumentos analizados</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Instrumento</th>
+          <th>Moneda</th>
+          <th>Cupón</th>
+          <th>YTM</th>
+          <th>Venc. (años)</th>
+          <th>Precio / Par</th>
+          <th>Dur. Mod.</th>
+          <th>Convexidad</th>
+          <th>DV01</th>
+          <th>Rating</th>
+        </tr>
+      </thead>
+      <tbody id="bondTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-title">curva de rendimiento y análisis de duración</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Curva Soberana de Chile</h3>
+      <p>Tasas nominales CLP vs reales UF · Breakeven inflación implícita</p>
+      <div class="chart-wrap">
+        <canvas id="yieldCurveChart" role="img" aria-label="Curva de rendimiento soberana Chile: tasas nominales CLP y reales UF por plazo"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>Duración Modificada por Instrumento</h3>
+      <p>Mayor duración = mayor sensibilidad al riesgo de tasa</p>
+      <div class="chart-wrap">
+        <canvas id="durationChart" role="img" aria-label="Duración modificada de bonos chilenos"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stress Test -->
+  <div class="section-title">stress test · impacto por movimiento de tasas</div>
+  <div class="stress-grid" id="stressGrid"></div>
+
+  <!-- Calculator -->
+  <div class="section-title">calculadora de valorización de bonos</div>
+  <div class="calc-card">
+    <h3>Calculadora Interactiva</h3>
+    <p>Ingresa los parámetros del bono para obtener precio, YTM, duración y convexidad al instante</p>
+    <div class="calc-grid">
+      <div class="input-group">
+        <label>VALOR PAR</label>
+        <input type="number" id="c_face" value="1000000" step="100000">
+      </div>
+      <div class="input-group">
+        <label>TASA CUPÓN (%)</label>
+        <input type="number" id="c_coupon" value="5.50" step="0.25">
+      </div>
+      <div class="input-group">
+        <label>YTM MERCADO (%)</label>
+        <input type="number" id="c_ytm" value="6.10" step="0.25">
+      </div>
+      <div class="input-group">
+        <label>AÑOS HASTA VENC.</label>
+        <input type="number" id="c_years" value="5" step="1" min="1" max="30">
+      </div>
+      <div>
+        <button class="btn-calc" onclick="calculateBond()">Calcular →</button>
+      </div>
+    </div>
+    <div class="result-row" id="calcResults">
+      <div class="result-item">
+        <div class="r-label">PRECIO</div>
+        <div class="r-value" id="r-price">—</div>
+      </div>
+      <div class="result-item">
+        <div class="r-label">PRECIO / PAR</div>
+        <div class="r-value" id="r-vs-par">—</div>
+      </div>
+      <div class="result-item">
+        <div class="r-label">DUR. MODIFICADA</div>
+        <div class="r-value" id="r-dur">—</div>
+      </div>
+      <div class="result-item">
+        <div class="r-label">CONVEXIDAD</div>
+        <div class="r-value" id="r-conv">—</div>
+      </div>
+      <div class="result-item">
+        <div class="r-label">DV01 (por bono)</div>
+        <div class="r-value" id="r-dv01">—</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <span>Hernán González Gaete · Analista Financiero · hernangonzalezcorreo@gmail.com</span>
+  <span>Datos referenciales Q1-2025 · BCCh / Ministerio de Hacienda</span>
+</div>
+
+<script>
+// ── Bond Data ──
+const bonds = [
+  { id:'BTP-0327', name:'Bono Tesoro Peso 2027', currency:'CLP', coupon:6.00, ytm:5.68, years:2,  dur:1.89, conv:4.1,  dv01:1790, rating:'A',   priceVsPar:0.62 },
+  { id:'BTP-0330', name:'Bono Tesoro Peso 2030', currency:'CLP', coupon:5.50, ytm:6.10, years:5,  dur:4.27, conv:21.3, dv01:4080, rating:'A',   priceVsPar:-2.63 },
+  { id:'BTP-0335', name:'Bono Tesoro Peso 2035', currency:'CLP', coupon:5.00, ytm:6.40, years:10, dur:7.62, conv:70.8, dv01:7090, rating:'A',   priceVsPar:-10.12 },
+  { id:'BCU-0330', name:'BCU en UF 2030',         currency:'UF',  coupon:2.75, ytm:2.90, years:5,  dur:4.63, conv:24.1, dv01:3210, rating:'AAA', priceVsPar:-0.71 },
+  { id:'BCU-0340', name:'BCU en UF 2040',         currency:'UF',  coupon:3.00, ytm:3.15, years:15, dur:11.84,conv:168.2,dv01:9300, rating:'AAA', priceVsPar:-1.89 },
+  { id:'BTU-0335', name:'BTU en UF 2035',         currency:'UF',  coupon:2.50, ytm:2.70, years:10, dur:8.93, conv:95.7, dv01:6220, rating:'A+',  priceVsPar:-1.80 },
+];
+
+// ── Populate Table ──
+const tbody = document.getElementById('bondTableBody');
+bonds.forEach(b => {
+  const ratingClass = b.rating === 'AAA' ? 'pill-aaa' : 'pill-a';
+  const curClass = b.currency === 'CLP' ? 'pill-clp' : 'pill-uf';
+  const vsParColor = b.priceVsPar < 0 ? 'color:var(--danger)' : 'color:var(--accent2)';
+  tbody.innerHTML += `
+    <tr>
+      <td class="name accent">${b.id}</td>
+      <td><span class="pill ${curClass}">${b.currency}</span></td>
+      <td>${b.coupon.toFixed(2)}%</td>
+      <td>${b.ytm.toFixed(2)}%</td>
+      <td>${b.years}</td>
+      <td style="${vsParColor}">${b.priceVsPar > 0 ? '+' : ''}${b.priceVsPar.toFixed(2)}%</td>
+      <td>${b.dur.toFixed(2)}</td>
+      <td>${b.conv.toFixed(1)}</td>
+      <td>${b.dv01.toLocaleString()}</td>
+      <td><span class="pill ${ratingClass}">${b.rating}</span></td>
+    </tr>`;
+});
+
+// ── Yield Curve Chart ──
+const tenors = [0.25, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30];
+const yieldCLP = [5.20, 5.25, 5.35, 5.68, 5.90, 6.10, 6.25, 6.40, 6.55, 6.60, 6.65];
+const yieldUF = [1.90, 2.00, 2.10, 2.25, 2.40, 2.90, 3.00, 3.15, 3.20, 3.25, 3.30];
+const breakeven = yieldCLP.map((c,i) => +(c - yieldUF[i]).toFixed(2));
+
+new Chart(document.getElementById('yieldCurveChart'), {
+  type: 'line',
+  data: {
+    labels: tenors.map(t => t < 1 ? t*12+'m' : t+'a'),
+    datasets: [
+      { label: 'CLP nominal', data: yieldCLP, borderColor: '#63b3ed', backgroundColor: 'rgba(99,179,237,0.08)', tension: 0.4, pointRadius: 4, pointHoverRadius: 6, fill: false },
+      { label: 'UF real', data: yieldUF, borderColor: '#48bb78', backgroundColor: 'rgba(72,187,120,0.08)', tension: 0.4, pointRadius: 4, pointHoverRadius: 6, borderDash:[5,4], fill: false },
+      { label: 'Breakeven inflación', data: breakeven, borderColor: '#f6ad55', tension: 0.4, pointRadius: 3, borderDash:[2,3], fill: false },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#94a3b8', font: { size: 11, family: 'DM Mono' }, boxWidth: 12, padding: 16 } },
+      tooltip: { backgroundColor: '#1a2235', borderColor: '#63b3ed', borderWidth: 1, titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+    },
+    scales: {
+      x: { ticks: { color: '#64748b', font: { size: 10, family: 'DM Mono' } }, grid: { color: 'rgba(99,179,237,0.06)' } },
+      y: { ticks: { color: '#64748b', font: { size: 10, family: 'DM Mono' }, callback: v => v.toFixed(1)+'%' }, grid: { color: 'rgba(99,179,237,0.06)' } }
+    }
+  }
+});
+
+// ── Duration Bar Chart ──
+new Chart(document.getElementById('durationChart'), {
+  type: 'bar',
+  data: {
+    labels: bonds.map(b => b.id),
+    datasets: [
+      { label: 'Duración Modificada', data: bonds.map(b => b.dur), backgroundColor: bonds.map(b => b.currency==='CLP' ? 'rgba(99,179,237,0.7)' : 'rgba(72,187,120,0.7)'), borderColor: bonds.map(b => b.currency==='CLP' ? '#63b3ed' : '#48bb78'), borderWidth: 1 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#1a2235', borderColor: '#63b3ed', borderWidth: 1, titleColor:'#e2e8f0', bodyColor:'#94a3b8', callbacks: { label: ctx => ` Dur. Mod.: ${ctx.raw} años` } }
+    },
+    scales: {
+      x: { ticks: { color: '#64748b', font: { size: 10, family: 'DM Mono' } }, grid: { display: false } },
+      y: { ticks: { color: '#64748b', font: { size: 10, family: 'DM Mono' } }, grid: { color: 'rgba(99,179,237,0.06)' }, title: { display: true, text: 'Años', color: '#64748b', font: { size: 10 } } }
+    }
+  }
+});
+
+// ── Stress Test ──
+function stressChange(dur, conv, deltaBps) {
+  const dy = deltaBps / 10000;
+  return ((-dur * dy) + (0.5 * conv * dy * dy)) * 100;
+}
+
+const stressGrid = document.getElementById('stressGrid');
+const stressScenarios = [
+  { label: 'Shock +100 pbs', delta: 100, emoji: '↑' },
+  { label: 'Shock +200 pbs', delta: 200, emoji: '↑↑' },
+  { label: 'Rally −100 pbs', delta: -100, emoji: '↓' },
+];
+
+stressScenarios.forEach(s => {
+  let rows = bonds.map(b => {
+    const chg = stressChange(b.dur, b.conv, s.delta);
+    return `<div class="stress-row">
+      <span class="bond-id">${b.id}</span>
+      <span class="val ${chg < 0 ? 'neg' : 'pos'}">${chg > 0 ? '+' : ''}${chg.toFixed(2)}%</span>
+    </div>`;
+  }).join('');
+  stressGrid.innerHTML += `
+    <div class="stress-card">
+      <h4>${s.emoji} ${s.label}</h4>
+      ${rows}
+    </div>`;
+});
+
+// ── Bond Calculator ──
+function bondPrice(fv, couponRate, ytm, years, freq = 2) {
+  const periods = years * freq;
+  const coupon = fv * couponRate / freq;
+  const y = ytm / freq;
+  let price = 0;
+  for (let t = 1; t <= periods; t++) price += coupon / Math.pow(1 + y, t);
+  price += fv / Math.pow(1 + y, periods);
+  return price;
+}
+
+function modDuration(fv, couponRate, ytm, years, freq = 2) {
+  const periods = years * freq;
+  const coupon = fv * couponRate / freq;
+  const y = ytm / freq;
+  const price = bondPrice(fv, couponRate, ytm, years, freq);
+  let mac = 0;
+  for (let t = 1; t <= periods; t++) mac += t * coupon / Math.pow(1 + y, t);
+  mac += periods * fv / Math.pow(1 + y, periods);
+  mac /= price;
+  return (mac / freq) / (1 + y);
+}
+
+function calcConvexity(fv, couponRate, ytm, years, freq = 2) {
+  const periods = years * freq;
+  const coupon = fv * couponRate / freq;
+  const y = ytm / freq;
+  const price = bondPrice(fv, couponRate, ytm, years, freq);
+  let conv = 0;
+  for (let t = 1; t <= periods; t++) conv += t * (t+1) * coupon / Math.pow(1+y, t+2);
+  conv += periods * (periods+1) * fv / Math.pow(1+y, periods+2);
+  return conv / (price * freq * freq);
+}
+
+function calculateBond() {
+  const fv = parseFloat(document.getElementById('c_face').value);
+  const coupon = parseFloat(document.getElementById('c_coupon').value) / 100;
+  const ytm = parseFloat(document.getElementById('c_ytm').value) / 100;
+  const years = parseInt(document.getElementById('c_years').value);
+
+  const price = bondPrice(fv, coupon, ytm, years);
+  const dur = modDuration(fv, coupon, ytm, years);
+  const conv = calcConvexity(fv, coupon, ytm, years);
+  const dv01 = dur * price * 0.0001;
+  const vsPar = (price / fv - 1) * 100;
+
+  document.getElementById('r-price').textContent = '$' + price.toLocaleString('es-CL', {maximumFractionDigits: 0});
+  const vsParEl = document.getElementById('r-vs-par');
+  vsParEl.textContent = (vsPar > 0 ? '+' : '') + vsPar.toFixed(2) + '%';
+  vsParEl.className = 'r-value ' + (vsPar < 0 ? 'neg' : 'pos');
+  document.getElementById('r-dur').textContent = dur.toFixed(3) + ' años';
+  document.getElementById('r-conv').textContent = conv.toFixed(2);
+  document.getElementById('r-dv01').textContent = '$' + dv01.toLocaleString('es-CL', {maximumFractionDigits: 0});
+}
+
+calculateBond();
+</script>
+</body>
+</html>

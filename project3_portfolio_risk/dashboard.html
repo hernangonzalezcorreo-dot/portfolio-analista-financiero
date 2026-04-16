@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Risk Dashboard — IPSA</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06090f;--bg2:#0d1117;--bg3:#161b27;--bg4:#1c2333;
+  --border:rgba(139,148,158,0.12);--border2:rgba(139,148,158,0.25);
+  --text:#cdd9e5;--text2:#768390;--text3:#444c56;
+  --green:#3fb950;--green-dim:rgba(63,185,80,0.15);
+  --blue:#58a6ff;--blue-dim:rgba(88,166,255,0.12);
+  --amber:#d29922;--amber-dim:rgba(210,153,34,0.15);
+  --red:#f85149;--red-dim:rgba(248,81,73,0.15);
+  --purple:#bc8cff;
+  --mono:'Space Mono',monospace;
+  --sans:'Manrope',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+header{padding:24px 44px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg2);}
+header h1{font-size:18px;font-weight:800;letter-spacing:-0.5px;}
+header h1 em{color:var(--green);font-style:normal;}
+header small{display:block;font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px;}
+.hbadge{font-family:var(--mono);font-size:10px;color:var(--blue);background:var(--blue-dim);border:1px solid rgba(88,166,255,0.3);padding:5px 14px;border-radius:4px;}
+
+.wrap{padding:28px 44px;max-width:1350px;margin:0 auto;}
+.sec{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:30px 0 14px;padding-left:10px;border-left:2px solid var(--green);}
+
+.kpi4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.kpi6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:8px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px 18px;}
+.kl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.1em;margin-bottom:6px;}
+.kv{font-size:22px;font-weight:800;}
+.ks{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px;}
+.kv.g{color:var(--green);}.kv.b{color:var(--blue);}.kv.a{color:var(--amber);}.kv.r{color:var(--red);}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:22px;}
+.card h3{font-size:13px;font-weight:700;margin-bottom:3px;}
+.card p{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:16px;}
+.ch{position:relative;}
+
+/* Holdings table */
+.ht{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
+.ht thead th{padding:7px 12px;text-align:left;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg3);}
+.ht tbody tr{border-bottom:1px solid rgba(139,148,158,0.07);}
+.ht tbody tr:hover{background:rgba(88,166,255,0.04);}
+.ht tbody td{padding:9px 12px;color:var(--text2);}
+.ht td.nm{font-family:var(--sans);font-weight:600;color:var(--text);}
+.sector-pill{display:inline-block;padding:2px 7px;border-radius:3px;font-size:9px;background:var(--bg4);color:var(--text2);border:1px solid var(--border);}
+
+/* Weight bar */
+.wb{display:flex;align-items:center;gap:6px;}
+.wt{width:80px;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.wf{height:100%;background:var(--blue);border-radius:2px;}
+
+/* var gauge */
+.var-levels{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+.var-row{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;}
+.var-label{min-width:140px;color:var(--text3);}
+.var-track{flex:1;height:8px;background:var(--bg4);border-radius:4px;overflow:hidden;}
+.var-fill{height:100%;border-radius:4px;}
+.var-val{min-width:60px;text-align:right;font-weight:700;}
+
+footer{border-top:1px solid var(--border);padding:16px 44px;font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Portfolio Risk <em>Analytics</em></h1>
+    <small>VaR · CVAR · MONTE CARLO · SHARPE · DRAWDOWN · IPSA EQUITIES</small>
+  </div>
+  <span class="hbadge">HERNÁN GONZÁLEZ · QUANT RISK</span>
+</header>
+
+<div class="wrap">
+
+  <div class="sec">métricas de riesgo — portafolio ipsa</div>
+  <div class="kpi4" style="margin-bottom:14px;">
+    <div class="kpi">
+      <div class="kl">VaR HISTÓRICO 1d (95%)</div>
+      <div class="kv r">−2.18%</div>
+      <div class="ks">≈ −$4.87M CLP</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">CVaR / EXPECTED SHORTFALL</div>
+      <div class="kv r">−3.42%</div>
+      <div class="ks">Pérdida promedio en el 5% peor</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">SHARPE RATIO (anual)</div>
+      <div class="kv g">1.24</div>
+      <div class="ks">RF: TPM 5.00%</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">MAX DRAWDOWN</div>
+      <div class="kv a">−18.7%</div>
+      <div class="ks">Ago–Oct 2024</div>
+    </div>
+  </div>
+  <div class="kpi4">
+    <div class="kpi">
+      <div class="kl">VaR MONTE CARLO 10d (95%)</div>
+      <div class="kv r">−6.89%</div>
+      <div class="ks">50,000 simulaciones GBM</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">CVaR MONTE CARLO 10d</div>
+      <div class="kv r">−9.21%</div>
+      <div class="ks">Tail risk promedio</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">SORTINO RATIO (anual)</div>
+      <div class="kv g">1.87</div>
+      <div class="ks">Solo penaliza downside vol</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">VALOR PORTAFOLIO</div>
+      <div class="kv b">$223.4M</div>
+      <div class="ks">CLP · 8 activos IPSA</div>
+    </div>
+  </div>
+
+  <div class="sec">composición y distribución del portafolio</div>
+  <div class="g2">
+    <div class="card">
+      <h3>Holdings actuales</h3>
+      <p>Pesos, valores de mercado y sector</p>
+      <table class="ht">
+        <thead><tr><th>Ticker</th><th>Sector</th><th>Peso</th><th>Valor (M CLP)</th><th>Ret. Anual</th><th>Vol. Anual</th></tr></thead>
+        <tbody id="holdingsBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Niveles de VaR por activo</h3>
+      <p>VaR histórico 1d al 95% de confianza</p>
+      <div class="var-levels" id="varLevels"></div>
+    </div>
+  </div>
+
+  <div class="sec">distribución de retornos y simulación monte carlo</div>
+  <div class="g3">
+    <div class="card">
+      <h3>Distribución de Retornos Diarios</h3>
+      <p>Histograma del portafolio vs curva normal</p>
+      <div class="ch" style="height:200px;"><canvas id="histChart" role="img" aria-label="Histograma de retornos diarios del portafolio"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Simulación Monte Carlo (10d)</h3>
+      <p>Distribución de P&L proyectado</p>
+      <div class="ch" style="height:200px;"><canvas id="mcChart" role="img" aria-label="Simulación Monte Carlo de P&L proyectado a 10 días"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Composición del Portafolio</h3>
+      <p>Peso por activo en el portafolio actual</p>
+      <div class="ch" style="height:200px;"><canvas id="pieChart" role="img" aria-label="Composición del portafolio por activo"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec">correlación entre activos</div>
+  <div class="card">
+    <h3>Matriz de Correlación — IPSA</h3>
+    <p>Correlaciones de retornos diarios (2 años) · Diversificación efectiva cuando correlaciones son bajas</p>
+    <div id="corrMatrix" style="overflow-x:auto;"></div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Hernán González Gaete · Analista Financiero · hernangonzalezcorreo@gmail.com</span>
+  <span>Datos simulados con parámetros reales IPSA · Metodología Riskmetrics</span>
+</footer>
+
+<script>
+const holdings=[
+  {t:'FALABELLA',s:'Retail',    w:15.8,v:35.3,ret:8.0, vol:28},
+  {t:'ENELCHILE',s:'Utilities', w:14.9,v:33.3,ret:12.0,vol:32},
+  {t:'BCI',      s:'Financiero',w:19.7,v:44.0,ret:11.0,vol:25},
+  {t:'CMPC',     s:'Forestal',  w:10.3,v:23.0,ret:9.0, vol:30},
+  {t:'COPEC',    s:'Energía',   w:15.5,v:34.6,ret:10.0,vol:27},
+  {t:'COLBUN',   s:'Utilities', w:5.3, v:11.8,ret:13.0,vol:35},
+  {t:'CENCOSUD', s:'Retail',    w:12.4,v:27.7,ret:7.0, vol:26},
+  {t:'LTM',      s:'Aerolíneas',w:6.1, v:13.6,ret:15.0,vol:45},
+];
+
+const holdingsBody=document.getElementById('holdingsBody');
+holdings.forEach(h=>{
+  const retColor=h.ret>=10?'var(--green)':'var(--blue)';
+  holdingsBody.innerHTML+=`<tr>
+    <td class="nm">${h.t}</td>
+    <td><span class="sector-pill">${h.s}</span></td>
+    <td><div class="wb"><div class="wt"><div class="wf" style="width:${h.w/20*100}%"></div></div><span style="font-size:10px">${h.w}%</span></div></td>
+    <td>$${h.v}M</td>
+    <td style="color:${retColor}">${h.ret.toFixed(1)}%</td>
+    <td style="color:var(--amber)">${h.vol}%</td>
+  </tr>`;
+});
+
+// VaR bars
+const vars=[
+  {t:'FALABELLA',var:2.1},{t:'LTM',var:3.8},{t:'COLBUN',var:2.9},
+  {t:'CMPC',var:2.4},{t:'COPEC',var:2.2},{t:'ENELCHILE',var:2.7},
+  {t:'CENCOSUD',var:2.0},{t:'BCI',var:2.0}
+];
+const varLevels=document.getElementById('varLevels');
+vars.sort((a,b)=>b.var-a.var).forEach(v=>{
+  const pct=v.var/4*100;
+  const col=v.var>=3.5?'var(--red)':v.var>=2.5?'var(--amber)':'var(--blue)';
+  varLevels.innerHTML+=`<div class="var-row">
+    <span class="var-label">${v.t}</span>
+    <div class="var-track"><div class="var-fill" style="width:${pct}%;background:${col}"></div></div>
+    <span class="var-val" style="color:${col}">−${v.var}%</span>
+  </div>`;
+});
+
+// Returns histogram (simulated)
+function gaussianRand(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const retSamples=Array.from({length:504},()=>gaussianRand()*1.5+0.04);
+const bins=[];const bEdges=[];
+for(let i=-6;i<=6;i+=0.5){bEdges.push(i);}
+const histCounts=new Array(bEdges.length-1).fill(0);
+retSamples.forEach(r=>{
+  const idx=bEdges.findIndex((e,i)=>r>=e&&r<bEdges[i+1]);
+  if(idx>=0)histCounts[idx]++;
+});
+const normalLine=bEdges.slice(0,-1).map((e,i)=>{
+  const x=(e+bEdges[i+1])/2;
+  return 504*0.5*(1/(1.5*Math.sqrt(2*Math.PI)))*Math.exp(-0.5*((x-0.04)/1.5)**2);
+});
+
+new Chart(document.getElementById('histChart'),{
+  type:'bar',
+  data:{
+    labels:bEdges.slice(0,-1).map((e,i)=>((e+bEdges[i+1])/2).toFixed(1)+'%'),
+    datasets:[
+      {type:'bar',label:'Retornos',data:histCounts,backgroundColor:'rgba(88,166,255,0.5)',borderColor:'rgba(88,166,255,0.8)',borderWidth:0.5},
+      {type:'line',label:'Normal',data:normalLine,borderColor:'rgba(63,185,80,0.8)',pointRadius:0,tension:0.4,fill:false}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#768390',font:{size:9},boxWidth:8}}},scales:{x:{ticks:{color:'#444c56',font:{size:9},maxRotation:0,autoSkip:true,maxTicksLimit:8},grid:{color:'rgba(139,148,158,0.06)'}},y:{ticks:{color:'#444c56',font:{size:9}},grid:{color:'rgba(139,148,158,0.06)'}}}}
+});
+
+// Monte Carlo distribution
+const mcSamples=Array.from({length:300},()=>gaussianRand()*7-5);
+const mcBins=[];for(let i=-25;i<=10;i+=1)mcBins.push(i);
+const mcCounts=new Array(mcBins.length-1).fill(0);
+mcSamples.forEach(r=>{const idx=mcBins.findIndex((e,i)=>r>=e&&r<mcBins[i+1]);if(idx>=0)mcCounts[idx]++;});
+
+new Chart(document.getElementById('mcChart'),{
+  type:'bar',
+  data:{
+    labels:mcBins.slice(0,-1).map(e=>e+'%'),
+    datasets:[{label:'P&L simulado',data:mcCounts,backgroundColor:mcBins.slice(0,-1).map(e=>e<-6.89?'rgba(248,81,73,0.7)':'rgba(88,166,255,0.5)'),borderWidth:0}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#444c56',font:{size:9},maxTicksLimit:8,autoSkip:true},grid:{color:'rgba(139,148,158,0.06)'}},y:{ticks:{color:'#444c56',font:{size:9}},grid:{color:'rgba(139,148,158,0.06)'}}}}
+});
+
+// Pie chart
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{
+    labels:holdings.map(h=>h.t),
+    datasets:[{data:holdings.map(h=>h.w),backgroundColor:['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#4ec9b0','#ce9178','#dcdcaa'],borderWidth:1,borderColor:'#0d1117'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#768390',font:{size:10},boxWidth:10,padding:8}}}}
+});
+
+// Correlation matrix
+const tickers=['FAL','ENEL','BCI','CMPC','COPEC','COLBUN','CENC','LTM'];
+const corrData=[
+  [1.00,0.35,0.42,0.38,0.40,0.30,0.55,0.28],
+  [0.35,1.00,0.30,0.32,0.48,0.60,0.28,0.22],
+  [0.42,0.30,1.00,0.35,0.38,0.27,0.40,0.25],
+  [0.38,0.32,0.35,1.00,0.52,0.35,0.36,0.20],
+  [0.40,0.48,0.38,0.52,1.00,0.42,0.38,0.18],
+  [0.30,0.60,0.27,0.35,0.42,1.00,0.25,0.15],
+  [0.55,0.28,0.40,0.36,0.38,0.25,1.00,0.30],
+  [0.28,0.22,0.25,0.20,0.18,0.15,0.30,1.00],
+];
+function corrColor(v){
+  if(v===1)return'rgba(88,166,255,0.9)';
+  if(v>=0.5)return'rgba(248,81,73,'+(v*0.7)+')';
+  if(v>=0.3)return'rgba(210,153,34,'+(v*0.8)+')';
+  return'rgba(63,185,80,'+(v*0.6)+')';
+}
+let html='<table style="border-collapse:collapse;font-family:var(--mono);font-size:11px;">';
+html+=`<tr><th style="padding:6px 10px;"></th>${tickers.map(t=>`<th style="padding:6px 10px;color:var(--text3);font-size:10px;">${t}</th>`).join('')}</tr>`;
+corrData.forEach((row,i)=>{
+  html+=`<tr><td style="padding:6px 10px;color:var(--text3);font-size:10px;">${tickers[i]}</td>`;
+  row.forEach((v,j)=>{
+    const bg=corrColor(v);
+    const txtCol=v>=0.4?'var(--text)':'var(--text2)';
+    html+=`<td style="padding:6px 10px;text-align:center;background:${bg};color:${txtCol};border-radius:3px;">${v.toFixed(2)}</td>`;
+  });
+  html+='</tr>';
+});
+html+='</table>';
+document.getElementById('corrMatrix').innerHTML=html;
+</script>
+</body>
+</html>

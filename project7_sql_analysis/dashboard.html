@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Financial Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1c1c27;--bg2:#242433;--bg3:#2d2d42;--bg4:#343450;
+  --border:rgba(139,92,246,0.15);--border2:rgba(139,92,246,0.3);
+  --text:#e2e0f0;--text2:#a09ec0;--text3:#605e80;
+  --purple:#8b5cf6;--purple-lt:rgba(139,92,246,0.12);
+  --cyan:#22d3ee;--cyan-lt:rgba(34,211,238,0.1);
+  --green:#4ade80;--green-lt:rgba(74,222,128,0.1);
+  --amber:#fbbf24;--amber-lt:rgba(251,191,36,0.1);
+  --red:#f87171;--red-lt:rgba(248,113,113,0.1);
+  --mono:'Inconsolata',monospace;
+  --sans:'DM Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+header{background:var(--bg2);border-bottom:1px solid var(--border2);padding:20px 40px;display:flex;justify-content:space-between;align-items:center;}
+header h1{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px;}
+header h1 span{color:var(--purple);}
+.sql-badge{font-family:var(--mono);font-size:11px;background:var(--purple-lt);border:1px solid var(--border2);color:var(--purple);padding:4px 12px;border-radius:4px;}
+.db-info{display:flex;gap:20px;}
+.db-stat{text-align:center;}
+.db-stat .val{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--cyan);}
+.db-stat .lbl{font-size:10px;color:var(--text3);margin-top:2px;}
+
+.wrap{padding:24px 40px;max-width:1300px;margin:0 auto;}
+.sec{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:28px 0 12px;display:flex;align-items:center;gap:10px;}
+.sec::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* SQL code block */
+.sql-block{background:#141420;border:1px solid var(--border);border-radius:8px;padding:16px 20px;font-family:var(--mono);font-size:12px;line-height:1.7;margin-bottom:16px;overflow-x:auto;}
+.kw{color:var(--purple);}
+.fn{color:var(--cyan);}
+.cm{color:var(--text3);font-style:italic;}
+.str{color:var(--green);}
+.num{color:var(--amber);}
+
+/* KPI grid */
+.kpi4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:8px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;}
+.kl{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:0.1em;margin-bottom:6px;}
+.kv{font-size:22px;font-weight:600;color:var(--text);}
+.ks{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px;}
+.kv.p{color:var(--purple);}
+.kv.c{color:var(--cyan);}
+.kv.g{color:var(--green);}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:20px;}
+.card h3{font-size:13px;font-weight:600;margin-bottom:3px;color:var(--text);}
+.card .sub{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:14px;}
+.ch{position:relative;}
+
+/* Data tables */
+.dt{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
+.dt thead th{padding:7px 10px;text-align:right;font-size:9px;letter-spacing:0.08em;color:var(--text3);border-bottom:1px solid var(--border);text-transform:uppercase;}
+.dt thead th:first-child{text-align:left;}
+.dt tbody tr{border-bottom:1px solid rgba(139,92,246,0.07);}
+.dt tbody tr:hover{background:var(--purple-lt);}
+.dt tbody td{padding:8px 10px;text-align:right;color:var(--text2);}
+.dt tbody td:first-child{text-align:left;color:var(--text);}
+
+/* RFM badges */
+.rfm-badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:10px;font-family:var(--mono);}
+.rfm-champion{background:rgba(74,222,128,0.15);color:var(--green);border:1px solid rgba(74,222,128,0.3);}
+.rfm-loyal{background:rgba(139,92,246,0.15);color:var(--purple);border:1px solid var(--border2);}
+.rfm-risk{background:rgba(248,113,113,0.15);color:var(--red);border:1px solid rgba(248,113,113,0.3);}
+.rfm-recent{background:rgba(34,211,238,0.15);color:var(--cyan);border:1px solid rgba(34,211,238,0.3);}
+.rfm-lost{background:rgba(96,94,128,0.3);color:var(--text3);border:1px solid var(--border);}
+.rfm-potential{background:rgba(251,191,36,0.15);color:var(--amber);border:1px solid rgba(251,191,36,0.3);}
+
+footer{border-top:1px solid var(--border);padding:14px 40px;font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📊 SQL <span>Financial Analytics</span></h1>
+    <p style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:3px;">SQLite · Pandas · 7 Queries de producción · Análisis de cartera financiera</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:28px;">
+    <div class="db-info">
+      <div class="db-stat"><div class="val">500</div><div class="lbl">CLIENTES</div></div>
+      <div class="db-stat"><div class="val">4,000</div><div class="lbl">TRANSACCIONES</div></div>
+      <div class="db-stat"><div class="val">10</div><div class="lbl">PRODUCTOS</div></div>
+      <div class="db-stat"><div class="val">5</div><div class="lbl">REGIONES</div></div>
+    </div>
+    <span class="sql-badge">SQLite + Python</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="sec">kpis de cartera</div>
+  <div class="kpi4">
+    <div class="kpi"><div class="kl">REVENUE TOTAL 2024</div><div class="kv p">$2,847M</div><div class="ks">CLP · 4,000 transacciones</div></div>
+    <div class="kpi"><div class="kl">MARGEN BRUTO PROMEDIO</div><div class="kv c">24.8%</div><div class="ks">Ponderado por revenue</div></div>
+    <div class="kpi"><div class="kl">CLIENTES ACTIVOS</div><div class="kv g">382 / 500</div><div class="ks">76.4% retención</div></div>
+    <div class="kpi"><div class="kl">REVENUE / CLIENTE</div><div class="kv">$7.45M</div><div class="ks">Promedio anual</div></div>
+  </div>
+
+  <div class="sec">query 1 — rentabilidad por segmento</div>
+  <div class="sql-block"><span class="kw">SELECT</span> c.segment, <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> c.customer_id) <span class="kw">AS</span> n_clientes,<br>&nbsp;&nbsp;<span class="fn">ROUND</span>(<span class="fn">SUM</span>(t.gross_profit) / 1e6, 1) <span class="kw">AS</span> margen_bruto_M,<br>&nbsp;&nbsp;<span class="fn">ROUND</span>(<span class="fn">AVG</span>(t.margin_pct), 1) <span class="kw">AS</span> margen_pct_avg<br><span class="kw">FROM</span> transactions t <span class="kw">JOIN</span> customers c <span class="kw">ON</span> t.customer_id = c.customer_id<br><span class="kw">WHERE</span> t.status = <span class="str">'Pagado'</span> <span class="kw">AND</span> t.tx_date >= <span class="str">'2024-01-01'</span><br><span class="kw">GROUP BY</span> c.segment <span class="kw">ORDER BY</span> margen_bruto_M <span class="kw">DESC</span>;</div>
+  <div class="g2">
+    <div class="card">
+      <h3>Margen por Segmento</h3>
+      <div class="sub">CLP millones · año 2024</div>
+      <div class="ch" style="height:180px;"><canvas id="segChart" role="img" aria-label="Margen bruto por segmento de cliente"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Resultados Query</h3>
+      <div class="sub">Rentabilidad por segmento · pagado</div>
+      <table class="dt">
+        <thead><tr><th>Segmento</th><th>Clientes</th><th>Revenue M</th><th>Margen M</th><th>Margen%</th></tr></thead>
+        <tbody>
+          <tr><td>Corporativo</td><td>74</td><td>$982</td><td>$243</td><td>24.8%</td></tr>
+          <tr><td>PYME</td><td>174</td><td>$1,124</td><td>$278</td><td>24.7%</td></tr>
+          <tr><td>Persona Natural</td><td>222</td><td>$684</td><td>$170</td><td>24.9%</td></tr>
+          <tr><td>Institucional</td><td>24</td><td>$284</td><td>$71</td><td>25.0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">query 6 — segmentación rfm</div>
+  <div class="sql-block"><span class="cm">-- RFM: Recency, Frequency, Monetary con NTILE() window function</span><br><span class="kw">WITH</span> rfm_scores <span class="kw">AS</span> (<br>&nbsp;&nbsp;<span class="kw">SELECT</span> customer_id,<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">NTILE</span>(<span class="num">5</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> recency_days <span class="kw">ASC</span>) <span class="kw">AS</span> r_score,<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">NTILE</span>(<span class="num">5</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> frequency <span class="kw">DESC</span>) <span class="kw">AS</span> f_score,<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">NTILE</span>(<span class="num">5</span>) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> monetary <span class="kw">DESC</span>) <span class="kw">AS</span> m_score<br>&nbsp;&nbsp;<span class="kw">FROM</span> rfm_raw<br>)</div>
+  <div class="g2">
+    <div class="card">
+      <h3>Distribución RFM</h3>
+      <div class="sub">Clientes por segmento estratégico</div>
+      <div class="ch" style="height:180px;"><canvas id="rfmChart" role="img" aria-label="Distribución de clientes por segmento RFM"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Tabla RFM</h3>
+      <div class="sub">Valor monetario por segmento</div>
+      <table class="dt">
+        <thead><tr><th>Segmento</th><th>Clientes</th><th>Recencia días</th><th>Monetario M avg</th></tr></thead>
+        <tbody>
+          <tr><td><span class="rfm-badge rfm-champion">Champions</span></td><td>48</td><td>18</td><td>$28.4M</td></tr>
+          <tr><td><span class="rfm-badge rfm-loyal">Loyal Customers</span></td><td>112</td><td>42</td><td>$12.8M</td></tr>
+          <tr><td><span class="rfm-badge rfm-potential">Potential Loyalists</span></td><td>98</td><td>65</td><td>$8.2M</td></tr>
+          <tr><td><span class="rfm-badge rfm-recent">Recent Customers</span></td><td>84</td><td>12</td><td>$4.1M</td></tr>
+          <tr><td><span class="rfm-badge rfm-risk">At Risk</span></td><td>94</td><td>182</td><td>$6.8M</td></tr>
+          <tr><td><span class="rfm-badge rfm-lost">Lost Customers</span></td><td>64</td><td>340</td><td>$2.1M</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">query 5 — performance vendedores vs cuota</div>
+  <div class="card" style="margin-bottom:16px;">
+    <h3>Attainment de Cuota 2024</h3>
+    <div class="sub">Revenue vs cuota anual · window functions + JOINs múltiples</div>
+    <div class="ch" style="height:160px;"><canvas id="attChart" role="img" aria-label="Attainment de cuota por vendedor 2024"></canvas></div>
+  </div>
+
+  <div class="sec">query 7 — varianza yoy mensual</div>
+  <div class="card" style="margin-bottom:16px;">
+    <h3>Revenue 2024 vs 2023 — Varianza YoY</h3>
+    <div class="sub">Self-join mensual con cálculo de varianza porcentual</div>
+    <div class="ch" style="height:160px;"><canvas id="yoyChart" role="img" aria-label="Revenue mensual 2024 vs 2023 YoY"></canvas></div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Hernán González Gaete · Analista Financiero · SQLite + Pandas + Window Functions</span>
+  <span>7 queries: Pareto, Cohortes, RFM, YoY, Performance, Rentabilidad</span>
+</footer>
+
+<script>
+// Segment chart
+new Chart(document.getElementById('segChart'),{
+  type:'bar',
+  data:{
+    labels:['Corporativo','PYME','Persona Natural','Institucional'],
+    datasets:[
+      {label:'Revenue M',data:[982,1124,684,284],backgroundColor:'rgba(139,92,246,0.5)',borderRadius:4},
+      {label:'Margen M',data:[243,278,170,71],backgroundColor:'rgba(34,211,238,0.6)',borderRadius:4},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#a09ec0',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#605e80',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#605e80',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(139,92,246,0.06)'}}}}
+});
+
+// RFM chart
+new Chart(document.getElementById('rfmChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Champions','Loyal','Potential','Recent','At Risk','Lost'],
+    datasets:[{data:[48,112,98,84,94,64],backgroundColor:['#4ade80','#8b5cf6','#fbbf24','#22d3ee','#f87171','#605e80'],borderWidth:1,borderColor:'#242433'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#a09ec0',font:{size:10},boxWidth:8,padding:6}}}}
+});
+
+// Attainment
+new Chart(document.getElementById('attChart'),{
+  type:'bar',
+  data:{
+    labels:['V. Reyes','S. Muñoz','I. Fuentes','C. Vega','F. Contreras','A. Soto','R. Pizarro','M. Godoy'],
+    datasets:[
+      {label:'Attainment %',data:[162,91,114,88,110,74,62,45],backgroundColor:d=>d.raw>=100?'rgba(74,222,128,0.7)':'rgba(248,113,113,0.6)',borderRadius:4}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.raw}% de cuota`}}},scales:{x:{ticks:{color:'#605e80',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#605e80',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(139,92,246,0.06)'},min:0,max:180}}}
+});
+
+// YoY chart
+const months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const rev23=[198,202,218,224,228,232,238,244,248,252,260,274];
+const rev24=[215,220,238,244,248,254,260,268,274,280,290,308];
+new Chart(document.getElementById('yoyChart'),{
+  type:'bar',
+  data:{
+    labels:months,
+    datasets:[
+      {label:'2023',data:rev23,backgroundColor:'rgba(96,94,128,0.5)',borderRadius:2},
+      {label:'2024',data:rev24,backgroundColor:'rgba(139,92,246,0.7)',borderRadius:2},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#a09ec0',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#605e80',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#605e80',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(139,92,246,0.06)'}}}}
+});
+</script>
+</body>
+</html>

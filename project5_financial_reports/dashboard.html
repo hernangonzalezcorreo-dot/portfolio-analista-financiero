@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Reports Automation</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4f8;--bg2:#fff;--bg3:#e8edf2;--bg4:#f7f9fb;
+  --border:#dde3ea;--border2:#c8d0da;
+  --text:#1e293b;--text2:#475569;--text3:#94a3b8;
+  --teal:#0f766e;--teal-lt:#f0fdfa;--teal-bd:#99f6e4;
+  --blue:#1d4ed8;--blue-lt:#eff6ff;--blue-bd:#bfdbfe;
+  --amber:#b45309;--amber-lt:#fffbeb;--amber-bd:#fde68a;
+  --red:#b91c1c;--red-lt:#fef2f2;--red-bd:#fecaca;
+  --green:#15803d;--green-lt:#f0fdf4;--green-bd:#bbf7d0;
+  --mono:'Fira Code',monospace;
+  --sans:'Outfit',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 40px;display:flex;align-items:stretch;height:60px;}
+.topbar-brand{display:flex;align-items:center;gap:12px;padding-right:28px;border-right:1px solid var(--border);}
+.brand-icon{width:32px;height:32px;background:var(--teal);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;}
+.brand-name{font-weight:700;font-size:15px;}
+.brand-sub{font-size:11px;color:var(--text3);font-family:var(--mono);}
+.topbar-nav{display:flex;align-items:center;gap:4px;padding:0 20px;}
+.nav-item{padding:6px 14px;border-radius:6px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;}
+.nav-item.active{background:var(--teal-lt);color:var(--teal);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.period-sel{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;font-size:12px;font-family:var(--mono);cursor:pointer;}
+.export-btn{background:var(--teal);color:#fff;border:none;padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;}
+
+.wrap{padding:24px 40px;max-width:1300px;margin:0 auto;}
+.sec{font-size:11px;font-family:var(--mono);color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:24px 0 12px;}
+
+/* KPI row */
+.kpi5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:8px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px 18px;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.kpi.teal::after{background:var(--teal);}
+.kpi.blue::after{background:var(--blue);}
+.kpi.green::after{background:var(--green);}
+.kpi.amber::after{background:var(--amber);}
+.kpi.red::after{background:var(--red);}
+.kpi-label{font-size:11px;font-family:var(--mono);color:var(--text3);margin-bottom:6px;}
+.kpi-val{font-size:22px;font-weight:700;line-height:1;}
+.kpi-delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-family:var(--mono);font-weight:500;padding:2px 6px;border-radius:3px;margin-top:4px;}
+.kpi-delta.up{background:var(--green-lt);color:var(--green);}
+.kpi-delta.dn{background:var(--red-lt);color:var(--red);}
+.kpi-delta.flat{background:var(--bg3);color:var(--text3);}
+
+/* Charts */
+.chart-grid-3{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;}
+.card h3{font-size:14px;font-weight:600;margin-bottom:3px;}
+.card .sub{font-size:11px;font-family:var(--mono);color:var(--text3);margin-bottom:16px;}
+.ch{position:relative;}
+
+/* P&L Table */
+.pl-table{width:100%;border-collapse:collapse;font-size:12px;}
+.pl-table thead th{padding:8px 12px;text-align:right;font-size:10px;font-family:var(--mono);letter-spacing:0.08em;color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg4);}
+.pl-table thead th:first-child{text-align:left;}
+.pl-table tbody tr{border-bottom:1px solid rgba(0,0,0,0.04);}
+.pl-table tbody tr:hover{background:var(--bg4);}
+.pl-table tbody td{padding:8px 12px;text-align:right;font-family:var(--mono);color:var(--text2);}
+.pl-table tbody td:first-child{text-align:left;font-family:var(--sans);font-weight:500;color:var(--text);}
+.pl-table .subtotal td{background:var(--bg3);font-weight:600;}
+.pl-table .total td{background:var(--teal-lt);color:var(--teal);font-weight:700;}
+.var-pos{color:var(--green)!important;}
+.var-neg{color:var(--red)!important;}
+
+/* Variance bars */
+.var-section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.var-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.var-item:last-child{border:none;}
+.var-name{font-size:12px;min-width:80px;color:var(--text2);}
+.var-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.var-fill{height:100%;border-radius:3px;}
+.var-pct{font-family:var(--mono);font-size:11px;font-weight:500;min-width:48px;text-align:right;}
+
+footer{border-top:1px solid var(--border);padding:14px 40px;font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;justify-content:space-between;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">HG</div>
+    <div>
+      <div class="brand-name">FinanceOps</div>
+      <div class="brand-sub">Reportería Automática</div>
+    </div>
+  </div>
+  <div class="topbar-nav">
+    <div class="nav-item active">Dashboard</div>
+    <div class="nav-item">P&L Mensual</div>
+    <div class="nav-item">Varianzas</div>
+    <div class="nav-item">Proyecciones</div>
+  </div>
+  <div class="topbar-right">
+    <select class="period-sel" id="periodSel" onchange="updatePeriod()">
+      <option>Dic-2024</option>
+      <option selected>Ene-2025</option>
+      <option>Feb-2025</option>
+      <option>Mar-2025</option>
+    </select>
+    <button class="export-btn">↓ Exportar Excel</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="sec">kpis ejecutivos · <span id="periodLabel">enero 2025</span></div>
+  <div class="kpi5">
+    <div class="kpi teal">
+      <div class="kpi-label">INGRESOS</div>
+      <div class="kpi-val" id="kRevenue">$2,934M</div>
+      <div class="kpi-delta up" id="kRevMom">▲ +4.2% MoM</div>
+      <div class="kpi-delta up" id="kRevYoy" style="margin-left:4px;">▲ +8.8% YoY</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">MARGEN BRUTO</div>
+      <div class="kpi-val" id="kGross">41.8%</div>
+      <div class="kpi-delta flat">+0.2pp MoM</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">EBITDA</div>
+      <div class="kpi-val" id="kEbitda">$587M</div>
+      <div class="kpi-delta up">▲ +5.1% MoM</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">MARGEN EBITDA</div>
+      <div class="kpi-val" id="kEbitdaM">20.0%</div>
+      <div class="kpi-delta up">+0.2pp MoM</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">UTILIDAD NETA</div>
+      <div class="kpi-val" id="kNet">$198M</div>
+      <div class="kpi-delta up">▲ +6.4% MoM</div>
+    </div>
+  </div>
+
+  <div class="sec">evolución de ingresos y márgenes</div>
+  <div class="chart-grid-3">
+    <div class="card">
+      <h3>Ingresos Mensuales</h3>
+      <div class="sub">CLP millones · 24 meses · tendencia + estacionalidad</div>
+      <div class="ch" style="height:200px;"><canvas id="revenueChart" role="img" aria-label="Evolución de ingresos mensuales 24 meses"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Evolución de Márgenes</h3>
+      <div class="sub">Margen bruto, EBITDA y neto</div>
+      <div class="ch" style="height:200px;"><canvas id="marginsChart" role="img" aria-label="Evolución de márgenes financieros"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="card">
+      <h3>P&L — Últimos 6 Meses</h3>
+      <div class="sub">CLP millones · varianza MoM</div>
+      <table class="pl-table">
+        <thead>
+          <tr><th>Partida</th><th>Oct</th><th>Nov</th><th>Dic</th><th>Ene</th><th>MoM%</th><th>YoY%</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ingresos</td><td>2,820</td><td>2,960</td><td>2,816</td><td>2,934</td><td class="var-pos">+4.2%</td><td class="var-pos">+8.8%</td></tr>
+          <tr><td>COGS</td><td>1,660</td><td>1,730</td><td>1,638</td><td>1,708</td><td class="var-neg">−4.3%</td><td class="var-neg">−9.1%</td></tr>
+          <tr class="subtotal"><td>Utilidad Bruta</td><td>1,160</td><td>1,230</td><td>1,178</td><td>1,226</td><td class="var-pos">+4.1%</td><td class="var-pos">+8.3%</td></tr>
+          <tr><td>Margen Bruto %</td><td>41.1%</td><td>41.6%</td><td>41.8%</td><td>41.8%</td><td>+0.0pp</td><td>−0.2pp</td></tr>
+          <tr><td>OpEx</td><td>628</td><td>648</td><td>622</td><td>639</td><td class="var-neg">−2.7%</td><td class="var-neg">−8.0%</td></tr>
+          <tr class="subtotal"><td>EBITDA</td><td>532</td><td>582</td><td>556</td><td>587</td><td class="var-pos">+5.6%</td><td class="var-pos">+9.3%</td></tr>
+          <tr><td>D&A</td><td>85</td><td>86</td><td>85</td><td>86</td><td>+1.2%</td><td>+1.8%</td></tr>
+          <tr><td>Intereses</td><td>28</td><td>28</td><td>28</td><td>28</td><td>0.0%</td><td>+0.4%</td></tr>
+          <tr class="total"><td>Utilidad Neta</td><td>176</td><td>196</td><td>186</td><td>198</td><td class="var-pos">+6.4%</td><td class="var-pos">+10.2%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Varianza YoY por Partida</h3>
+      <div class="sub">Cambio % vs mismo mes año anterior</div>
+      <div id="varBars"></div>
+    </div>
+  </div>
+
+  <div class="sec">waterfall de ebitda · enero 2025</div>
+  <div class="card" style="margin-bottom:20px;">
+    <h3>Waterfall EBITDA</h3>
+    <div class="sub">Desglose de variación vs mes anterior · CLP millones</div>
+    <div class="ch" style="height:180px;"><canvas id="waterfallChart" role="img" aria-label="Waterfall de EBITDA enero 2025 vs diciembre 2024"></canvas></div>
+  </div>
+
+</div>
+
+<footer>
+  <span>Hernán González Gaete · Analista Financiero · hernangonzalezcorreo@gmail.com</span>
+  <span>Datos generados automáticamente · Motor Python + Pandas · Exporta a Excel multi-hoja</span>
+</footer>
+
+<script>
+// Monthly data (24 months)
+const months=['Ene-23','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic-23','Ene-24','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic-24'];
+const revenues=[2380,2420,2510,2560,2600,2640,2680,2740,2790,2820,2960,3090,2590,2650,2710,2780,2820,2870,2920,2960,3010,3080,3150,3280];
+const grossM=[41.0,41.1,41.2,41.3,41.3,41.4,41.5,41.5,41.6,41.1,41.6,41.9,41.4,41.5,41.6,41.6,41.7,41.7,41.8,41.8,41.9,41.1,41.6,41.8];
+const ebitdaM=[19.0,19.1,19.2,19.3,19.3,19.4,19.5,19.6,19.7,18.9,19.7,19.9,19.3,19.4,19.5,19.6,19.7,19.7,19.8,19.9,20.0,18.9,19.6,19.8];
+const netM=[6.5,6.6,6.7,6.7,6.7,6.8,6.8,6.9,6.9,6.2,6.6,6.9,6.8,6.8,6.9,6.9,7.0,7.0,7.0,7.1,7.1,6.2,6.6,6.9];
+
+// Revenue chart
+new Chart(document.getElementById('revenueChart'),{
+  type:'bar',
+  data:{
+    labels:months,
+    datasets:[
+      {type:'bar',label:'Ingresos',data:revenues,backgroundColor:revenues.map((_,i)=>i===23?'rgba(15,118,110,0.85)':'rgba(15,118,110,0.35)'),borderRadius:2},
+      {type:'line',label:'Tendencia',data:revenues,borderColor:'rgba(29,78,216,0.7)',pointRadius:0,tension:0.4,fill:false,borderWidth:1.5}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:12},grid:{display:false}},y:{ticks:{color:'#94a3b8',font:{size:10,family:'Fira Code'},callback:v=>'$'+v+'M'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+});
+
+// Margins chart
+new Chart(document.getElementById('marginsChart'),{
+  type:'line',
+  data:{
+    labels:months,
+    datasets:[
+      {label:'Bruto %',data:grossM,borderColor:'#15803d',pointRadius:0,tension:0.4,fill:false},
+      {label:'EBITDA %',data:ebitdaM,borderColor:'#1d4ed8',pointRadius:0,tension:0.4,fill:false},
+      {label:'Neto %',data:netM,borderColor:'#0f766e',pointRadius:0,tension:0.4,fill:false,borderDash:[3,3]},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:12},grid:{display:false}},y:{ticks:{color:'#94a3b8',font:{size:10,family:'Fira Code'},callback:v=>v.toFixed(1)+'%'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+});
+
+// Variance bars
+const varData=[
+  {name:'Ingresos',yoy:8.8,pos:true},
+  {name:'Ut. Bruta',yoy:8.3,pos:true},
+  {name:'EBITDA',yoy:9.3,pos:true},
+  {name:'OpEx',yoy:8.0,pos:false},
+  {name:'Ut. Neta',yoy:10.2,pos:true},
+  {name:'Mg. EBITDA',yoy:0.3,pos:true},
+];
+const varDiv=document.getElementById('varBars');
+varData.forEach(v=>{
+  const col=v.pos?'var(--green)':'var(--red)';
+  const bgCol=v.pos?'var(--green-lt)':'var(--red-lt)';
+  varDiv.innerHTML+=`<div class="var-item">
+    <span class="var-name">${v.name}</span>
+    <div class="var-track"><div class="var-fill" style="width:${Math.min(v.yoy/12*100,100)}%;background:${col}"></div></div>
+    <span class="var-pct" style="color:${col}">${v.pos?'+':''}${v.yoy.toFixed(1)}%</span>
+  </div>`;
+});
+
+// Waterfall EBITDA
+new Chart(document.getElementById('waterfallChart'),{
+  type:'bar',
+  data:{
+    labels:['EBITDA Dic-24','Δ Ingresos','Δ COGS','Δ OpEx','Otros','EBITDA Ene-25'],
+    datasets:[{
+      data:[556,48,-38,-2,23,587],
+      backgroundColor:['#1d4ed8','#15803d','#b91c1c','#b91c1c','#15803d','#0f766e'],
+      borderRadius:4,
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>(ctx.raw>0?'+':'')+ctx.raw+'M CLP'}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}},y:{ticks:{color:'#94a3b8',font:{size:10,family:'Fira Code'},callback:v=>'$'+v+'M'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+});
+</script>
+</body>
+</html>

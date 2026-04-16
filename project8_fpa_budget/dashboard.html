@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FP&A Dashboard — Planificación Financiera</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Rubik:wght@300;400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f6fa;--bg2:#fff;--bg3:#eef0f5;--bg4:#e8eaf2;
+  --border:#dde0ec;--border2:#c8ccde;
+  --text:#1a1d2e;--text2:#4a4e68;--text3:#9a9eb8;
+  --navy:#1e2d6b;--navy-lt:#eef1fb;--navy-bd:#b8c4f0;
+  --teal:#0d6b5e;--teal-lt:#eefaf8;--teal-bd:#9de8dc;
+  --amber:#8b5a00;--amber-lt:#fff8e8;--amber-bd:#f0d080;
+  --red:#8b1a1a;--red-lt:#fef0f0;--red-bd:#f0b8b8;
+  --green:#1a6b3a;--green-lt:#f0faf4;--green-bd:#a0e8b8;
+  --mono:'Roboto Mono',monospace;
+  --serif:'Libre Baskerville',serif;
+  --sans:'Rubik',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+
+.header{background:var(--navy);color:#fff;padding:22px 44px;display:flex;justify-content:space-between;align-items:center;}
+.header-left h1{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:-0.3px;}
+.header-left h1 span{color:#a8bcf8;}
+.header-left p{font-size:11px;color:rgba(255,255,255,0.45);font-family:var(--mono);margin-top:4px;}
+.header-right{display:flex;gap:20px;}
+.header-kpi{text-align:center;}
+.header-kpi .val{font-family:var(--mono);font-size:20px;font-weight:500;color:#fff;}
+.header-kpi .lbl{font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:0.1em;margin-top:2px;}
+
+.tabs{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 44px;display:flex;gap:0;}
+.tab{padding:12px 20px;font-size:13px;font-weight:500;color:var(--text3);border-bottom:2px solid transparent;cursor:pointer;}
+.tab.active{color:var(--navy);border-bottom-color:var(--navy);}
+
+.wrap{padding:24px 44px;max-width:1300px;margin:0 auto;}
+.sec{font-size:11px;font-family:var(--mono);color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:24px 0 12px;}
+
+/* Alert strip */
+.alert-strip{display:flex;gap:10px;margin-bottom:20px;}
+.alert{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:6px;font-size:12px;flex:1;}
+.alert.green{background:var(--green-lt);border:1px solid var(--green-bd);color:var(--green);}
+.alert.amber{background:var(--amber-lt);border:1px solid var(--amber-bd);color:var(--amber);}
+.alert.red{background:var(--red-lt);border:1px solid var(--red-bd);color:var(--red);}
+.alert .icon{font-size:14px;}
+.alert .msg{font-family:var(--mono);}
+
+/* KPI grid */
+.kpi4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:8px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px 18px;}
+.kl{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:0.08em;margin-bottom:6px;}
+.kv{font-size:22px;font-weight:600;color:var(--text);}
+.kv.navy{color:var(--navy);}
+.kv.green{color:var(--green);}
+.kv.amber{color:var(--amber);}
+.kv.red{color:var(--red);}
+.ks{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px;}
+
+/* Charts */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:20px;}
+.card h3{font-size:14px;font-weight:600;margin-bottom:3px;}
+.card .sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:16px;}
+.ch{position:relative;}
+
+/* BvA table */
+.bva-table{width:100%;border-collapse:collapse;font-size:12px;}
+.bva-table thead th{padding:8px 12px;text-align:right;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg3);white-space:nowrap;}
+.bva-table thead th:first-child{text-align:left;}
+.bva-table tbody tr{border-bottom:1px solid var(--border);}
+.bva-table tbody tr:hover{background:var(--bg3);}
+.bva-table tbody td{padding:9px 12px;text-align:right;font-family:var(--mono);color:var(--text2);}
+.bva-table tbody td:first-child{text-align:left;font-family:var(--sans);font-weight:500;color:var(--text);}
+.bva-table .total-row td{font-weight:700;background:var(--navy-lt);color:var(--navy);}
+.pos{color:var(--green)!important;}
+.neg{color:var(--red)!important;}
+.warn{color:var(--amber)!important;}
+.tl-g{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;}
+.tl-a{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;}
+.tl-r{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;}
+
+/* Dept table */
+.dept-table{width:100%;border-collapse:collapse;font-size:12px;}
+.dept-table thead th{padding:7px 10px;text-align:right;font-size:10px;font-family:var(--mono);color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg3);}
+.dept-table thead th:first-child{text-align:left;}
+.dept-table tbody tr{border-bottom:1px solid var(--border);}
+.dept-table tbody tr:hover{background:var(--bg3);}
+.dept-table tbody td{padding:8px 10px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--text2);}
+.dept-table tbody td:first-child{text-align:left;font-family:var(--sans);font-weight:500;color:var(--text);}
+.dept-table .total-row td{font-weight:700;background:var(--navy-lt);color:var(--navy);}
+
+footer{border-top:1px solid var(--border);padding:14px 44px;font-family:var(--mono);font-size:10px;color:var(--text3);display:flex;justify-content:space-between;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>FP&A <span>Budget Dashboard</span></h1>
+    <p>PLANIFICACIÓN FINANCIERA 2025 · BUDGET vs REAL · REFORECAST Q1</p>
+  </div>
+  <div class="header-right">
+    <div class="header-kpi"><div class="val">$38,016M</div><div class="lbl">REVENUE BUDGET 2025</div></div>
+    <div class="header-kpi"><div class="val" style="color:#a8f8d8;">+2.8%</div><div class="lbl">vs BUDGET YTD</div></div>
+    <div class="header-kpi"><div class="val">$38,942M</div><div class="lbl">REFORECAST 2025</div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active">Budget vs Real</div>
+  <div class="tab">Reforecast</div>
+  <div class="tab">Por Departamento</div>
+  <div class="tab">Alertas</div>
+</div>
+
+<div class="wrap">
+
+  <div class="alert-strip">
+    <div class="alert green"><span class="icon">🟢</span><span class="msg">Revenue Ene-2025: +3.4% sobre budget · tendencia positiva</span></div>
+    <div class="alert amber"><span class="icon">🟡</span><span class="msg">OpEx Feb-2025: +2.2% sobre budget · monitorear gasto TI</span></div>
+    <div class="alert red"><span class="icon">🔴</span><span class="msg">Margen Bruto Feb: −0.8pp bajo budget · revisar COGS</span></div>
+  </div>
+
+  <div class="sec">kpis ytd — enero a marzo 2025</div>
+  <div class="kpi4">
+    <div class="kpi"><div class="kl">REVENUE REAL YTD</div><div class="kv navy">$9,248M</div><div class="ks">Budget: $9,003M (+2.7%)</div></div>
+    <div class="kpi"><div class="kl">EBITDA REAL YTD</div><div class="kv green">$1,876M</div><div class="ks">Budget: $1,818M (+3.2%)</div></div>
+    <div class="kpi"><div class="kl">MARGEN EBITDA</div><div class="kv navy">20.3%</div><div class="ks">Budget: 20.2% (+0.1pp)</div></div>
+    <div class="kpi"><div class="kl">UTILIDAD NETA YTD</div><div class="kv green">$628M</div><div class="ks">Budget: $608M (+3.3%)</div></div>
+  </div>
+
+  <div class="sec">budget vs real — detalle mensual</div>
+  <div class="card" style="margin-bottom:16px;">
+    <h3>Budget vs Actual — Q1 2025</h3>
+    <div class="sub">Semáforo: 🟢 >+2% · 🟡 entre −2% y +2% · 🔴 <−2%</div>
+    <table class="bva-table">
+      <thead>
+        <tr>
+          <th>Partida</th>
+          <th>Budget Ene</th><th>Real Ene</th><th>Var%</th>
+          <th>Budget Feb</th><th>Real Feb</th><th>Var%</th>
+          <th>Budget Mar</th><th>Real Mar</th><th>Var%</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Revenue</td><td>$2,888</td><td>$2,986</td><td class="pos">+3.4%</td><td>$2,970</td><td>$2,917</td><td class="neg">−1.8%</td><td>$3,145</td><td>$3,233</td><td class="pos">+2.8%</td><td><span class="tl-g"></span></td></tr>
+        <tr><td>Margen Bruto</td><td>$1,213</td><td>$1,258</td><td class="pos">+3.7%</td><td>$1,247</td><td>$1,194</td><td class="neg">−4.3%</td><td>$1,321</td><td>$1,364</td><td class="pos">+3.3%</td><td><span class="tl-a"></span></td></tr>
+        <tr><td>Margen %</td><td>42.0%</td><td>42.1%</td><td class="pos">+0.1pp</td><td>42.0%</td><td>40.9%</td><td class="neg">−1.1pp</td><td>42.0%</td><td>42.2%</td><td class="pos">+0.2pp</td><td><span class="tl-a"></span></td></tr>
+        <tr><td>OpEx</td><td>$635</td><td>$627</td><td class="pos">−1.3%</td><td>$653</td><td>$668</td><td class="neg">+2.2%</td><td>$692</td><td>$712</td><td class="neg">+2.9%</td><td><span class="tl-a"></span></td></tr>
+        <tr><td>EBITDA</td><td>$578</td><td>$631</td><td class="pos">+9.2%</td><td>$594</td><td>$526</td><td class="neg">−11.4%</td><td>$629</td><td>$652</td><td class="pos">+3.7%</td><td><span class="tl-a"></span></td></tr>
+        <tr class="total-row"><td>Utilidad Neta</td><td>$196</td><td>$214</td><td class="pos">+9.2%</td><td>$201</td><td>$184</td><td class="neg">−8.5%</td><td>$211</td><td>$220</td><td class="pos">+4.3%</td><td><span class="tl-g"></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <h3>Revenue: Budget vs Real vs Reforecast</h3>
+      <div class="sub">CLP millones · año completo 2025</div>
+      <div class="ch" style="height:200px;"><canvas id="bvaChart" role="img" aria-label="Budget vs real vs reforecast 2025"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Waterfall Varianza YTD</h3>
+      <div class="sub">Explicación de la diferencia Budget vs Real</div>
+      <div class="ch" style="height:200px;"><canvas id="waterfallChart" role="img" aria-label="Waterfall de varianza YTD budget vs real"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec">presupuesto por departamento</div>
+  <div class="card" style="margin-bottom:16px;">
+    <h3>OpEx Bottom-Up por Departamento</h3>
+    <div class="sub">Headcount + overhead · CLP millones anuales</div>
+    <table class="dept-table">
+      <thead>
+        <tr><th>Departamento</th><th>HC</th><th>Salario Prom M</th><th>Costo Salarios M</th><th>Overhead M</th><th>Costo Total M</th><th>% del Total</th></tr>
+      </thead>
+      <tbody id="deptBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  <span>Hernán González Gaete · Analista Financiero · FP&A · hernangonzalezcorreo@gmail.com</span>
+  <span>Modelo bottom-up · Budget + Reforecast + BvA · Python + Pandas</span>
+</footer>
+
+<script>
+// Budget vs Real vs Reforecast
+const months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const budget=[2888,2970,3145,3200,3240,3280,3340,3420,3480,3520,3680,3870];
+const actual=[2986,2917,3233,null,null,null,null,null,null,null,null,null];
+const reforecast=[2986,2917,3233,3312,3355,3398,3458,3540,3605,3648,3812,4008];
+
+new Chart(document.getElementById('bvaChart'),{
+  type:'line',
+  data:{
+    labels:months,
+    datasets:[
+      {label:'Budget',data:budget,borderColor:'rgba(30,45,107,0.4)',borderDash:[5,4],pointRadius:2,tension:0.3,fill:false,borderWidth:1.5},
+      {label:'Real',data:actual,borderColor:'#1e2d6b',backgroundColor:'rgba(30,45,107,0.08)',pointRadius:5,pointBackgroundColor:'#1e2d6b',tension:0.3,fill:false,borderWidth:2},
+      {label:'Reforecast',data:reforecast,borderColor:'#0d6b5e',borderDash:[3,2],pointRadius:2,tension:0.3,fill:false,borderWidth:1.5},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a4e68',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#9a9eb8',font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},y:{ticks:{color:'#9a9eb8',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+});
+
+// Waterfall
+new Chart(document.getElementById('waterfallChart'),{
+  type:'bar',
+  data:{
+    labels:['Budget YTD','Δ Precio/Mix','Δ Volumen','Δ COGS','Δ OpEx','Real YTD'],
+    datasets:[{
+      data:[9003,+168,+77,-42,-44,9248],
+      backgroundColor:['#1e2d6b','#1a6b3a','#1a6b3a','#8b1a1a','#8b1a1a','#0d6b5e'],
+      borderRadius:4,
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>(ctx.raw>0&&ctx.dataIndex>0&&ctx.dataIndex<5?'+':'')+ctx.raw+'M'}}},scales:{x:{ticks:{color:'#9a9eb8',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#9a9eb8',font:{size:10},callback:v=>'$'+v+'M'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+});
+
+// Department table
+const depts=[
+  {name:'Ventas',hc:45,sal:2.8,total:151.2},{name:'Marketing',hc:12,sal:3.2,total:53.8},
+  {name:'Operaciones',hc:28,sal:2.4,total:80.6},{name:'Finanzas',hc:8,sal:4.1,total:39.6},
+  {name:'TI',hc:15,sal:4.8,total:93.6},{name:'RRHH',hc:6,sal:3.5,total:25.2},
+];
+const totalCost=depts.reduce((s,d)=>s+d.total,0);
+const tbody=document.getElementById('deptBody');
+depts.forEach(d=>{
+  const overhead=(d.total-d.hc*d.sal*12).toFixed(1);
+  const salaries=(d.hc*d.sal*12).toFixed(1);
+  const pct=(d.total/totalCost*100).toFixed(1);
+  tbody.innerHTML+=`<tr>
+    <td>${d.name}</td><td>${d.hc}</td><td>$${d.sal}M</td>
+    <td>$${salaries}M</td><td>$${overhead}M</td>
+    <td style="font-weight:600">$${d.total}M</td><td>${pct}%</td>
+  </tr>`;
+});
+const totSal=(depts.reduce((s,d)=>s+d.hc*d.sal*12,0)).toFixed(1);
+const totOH=(depts.reduce((s,d)=>s+(d.total-d.hc*d.sal*12),0)).toFixed(1);
+tbody.innerHTML+=`<tr style="font-weight:700;background:#eef1fb;color:#1e2d6b;">
+  <td>TOTAL</td><td>${depts.reduce((s,d)=>s+d.hc,0)}</td><td>—</td>
+  <td>$${totSal}M</td><td>$${totOH}M</td>
+  <td>$${totalCost.toFixed(1)}M</td><td>100%</td>
+</tr>`;
+</script>
+</body>
+</html>
